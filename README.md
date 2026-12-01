@@ -27,11 +27,23 @@ php -S localhost:8000 -t dist
 
 Open <http://localhost:8000/>. To serve the same build with Python, use `python3 -m http.server 8000 --directory dist`.
 
-Edit the TypeScript modules in `src/` and the HTML, CSS, vocabulary, and media in `public/`. Run `npm run build` after edits, then refresh your browser. Use `npm run typecheck` to check types and `npm test` to build the site and run the vocabulary tests.
+Edit the TypeScript modules in `src/` and the HTML, CSS, vocabulary, and media in `public/`. Run `npm run build` after edits, then refresh your browser.
 
 Microphone and speech recognition features require browser support and permission. Microphone access requires HTTPS on a deployed site; localhost is treated as a secure origin by modern browsers. Speech recognition may also require an internet connection, depending on the browser.
 
 For deployment, set the web root to `dist/` or upload its contents, including `.htaccess`, to your static host.
+
+## Tests
+
+Run `npm test` to build the game, type-check the tests, and run all three suites. To run one suite, use the corresponding command below.
+
+| Suite | What it checks | Command |
+|---|---|---|
+| Unit | Word matching, question selection, and dictionary error handling | `npm run test:unit` |
+| Integration | Questions generated from the shipped dictionary have matching pictures, and configured Polish recordings are present in the build | `npm run test:integration` |
+| Architecture | Question selection and word matching compile using only standard ECMAScript types | `npm run test:architecture` |
+
+Use `npm run typecheck` to check the application and test types. Browser scenarios are documented in the [E2E guide (in Polish)](docs/E2E.md).
 
 ## Content
 

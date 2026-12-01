@@ -4,11 +4,16 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
-    "typecheck": "tsc --noEmit",
-    "test": "npm run build && node tests/run.js"
+    "typecheck": "tsc --noEmit && tsc -p tests",
+    "test": "npm run build && tsc -p tests && node --import=tsx --test \"tests/*/*.test.ts\"",
+    "test:unit": "node --import=tsx --test \"tests/unit/*.test.ts\"",
+    "test:integration": "npm run build && node --import=tsx --test \"tests/integration/*.test.ts\"",
+    "test:architecture": "node --import=tsx --test \"tests/architecture/*.test.ts\""
   },
   "devDependencies": {
     "@types/dom-speech-recognition": "0.0.6",
+    "@types/node": "22.20.7",
+    "tsx": "4.23.15",
     "typescript": "5.9.3"
   }
 }

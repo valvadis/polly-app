@@ -11,8 +11,9 @@ Aktualizuj ten plik przy zmianach komend, struktury plików lub konwencji.
 | Instalacja narzędzi | `npm ci` (Node.js 22 lub nowszy) |
 | Zbudowanie strony | `npm run build` po zmianach w `src/` lub `public/` |
 | Uruchomienie | `php -S localhost:8000 -t dist` (albo `python3 -m http.server 8000 --directory dist`) w katalogu projektu, potem http://localhost:8000/ |
-| Testy czystej logiki | `npm test` (kod wyjścia 1 przy błędzie) |
-| Sprawdzenie typów | `npm run typecheck` |
+| Wszystkie testy automatyczne | `npm test` (buduje grę, sprawdza typy testów i uruchamia trzy zestawy) |
+| Jeden zestaw testów | `npm run test:unit`, `npm run test:integration` lub `npm run test:architecture` |
+| Sprawdzenie typów aplikacji i testów | `npm run typecheck` |
 | Sprawdzenie pliku treści | `python3 -m json.tool public/content.json > /dev/null` |
 | Nagranie polskich komunikatów i nazw tematów (macOS) | `tools/record-polish.sh` |
 
@@ -55,7 +56,10 @@ src/matching.ts   CZYSTA logika: czy wypowiedź zawiera oczekiwane słowo (norma
 public/sounds/        success.m4a, mistake.m4a, finish.m4a (własne, wygenerowane tony; AAC, kilka KB na plik)
 public/sounds/pl/     polskie komunikaty (polecenia, prośba o powtórzenie, 5 pochwał) i topics/<id>.m4a (nazwy tematów)
 tools/record-polish.sh   nagrywa sounds/pl/ otwartą syntezą Piper, głos „gosia”; tu są treści komunikatów (narzędzie, nie część gry; za pierwszym razem instaluje Pipera do ~/.cache/polly-piper)
-tests/run.js   testy czystej logiki (narzędzie deweloperskie, uruchamiane w Node)
+tests/unit/           reguły losowania, rozpoznane słowa i obsługa słownika w izolacji
+tests/integration/    współpraca konfiguracji i logiki pytań z plikami w dist/
+tests/architecture/   niezależność logiki pytań i dopasowania od API przeglądarki
+tests/tsconfig.json   sprawdzanie typów testów uruchamianych przez node:test i tsx
 ```
 
 ## Konwencje niewidoczne z kodu
@@ -69,7 +73,7 @@ tests/run.js   testy czystej logiki (narzędzie deweloperskie, uruchamiane w Nod
 - **Pusta lista głosów** (bywa na Androidzie) nie blokuje gry: wypowiedź dostaje sam język `en-GB`. Komunikat o braku głosu pojawia się tylko, gdy lista jest, a angielskiego na niej nie ma.
 - **Każde czekanie w lekcji idzie przez `LessonRun`** (`run.wait`, `run.waitFor`, `run.step`). Dzięki temu „wyjdź” przerywa wszystko naraz i z porzuconej lekcji nic się już nie odzywa. Reakcje gry (wypowiedź, efekt) to `run.step(...)`: przerwane potwierdzeniem wyjścia, powtarzają się po „graj dalej”. Czekając na kliknięcie, ustaw `run.onResume` (np. powtórzenie słowa).
 - **Ładowanie:** przy starcie nie pobieramy obrazków słów. Istnienie obrazka sprawdza zapytanie HEAD (z powrotem do `new Image()`, gdy serwer go nie obsługuje). Obrazki tematu pobiera `preloadTopic()` po najechaniu na kafelek, a lekcja czeka na nie najwyżej `TOPIC_PRELOAD_WAIT_MS`. Moduły JS są wymienione w `index.html` jako `modulepreload`: nowy moduł dopisz też tam.
-- **Czysta logika** (`questions.ts`, `matching.ts`) nie dotyka DOM ani API przeglądarki i dostaje `rng` z zewnątrz. Każdą regułę, której nie da się sprawdzić okiem (np. „nigdy dwa razy z rzędu”), pokrywa test w `tests/run.js`.
+- **Czysta logika** (`questions.ts`, `matching.ts`) działa bez DOM i API przeglądarki. Funkcje losujące dostają `rng` z zewnątrz. Reguły takie jak „nigdy dwa razy z rzędu” sprawdzamy w `tests/unit/`, a zależności tych modułów w `tests/architecture/`.
 - **Mowa:** synteza przeglądarki tylko po angielsku: preferowane nazwy z `config.ts` (Daniel…), potem dowolny głos systemowy, a na końcu sieciowy. Spośród wariantów tego samego głosu gra bierze najlepszy: Premium, potem Enhanced, potem zwykły. Chrome podaje listę głosów porcjami, więc `voice.ts` czeka, aż lista przestanie się zmieniać, a na późniejsze `voiceschanged` wybiera głos jeszcze raz. Nowo zainstalowany głos Chrome widzi dopiero po pełnym zamknięciu (Cmd+Q).
 - **Polskie komunikaty to nagrania**, nie synteza: `say([{ clip: url }, { text: 'word' }])` łączy nagranie i angielskie słowo w jeden komunikat, a nowy komunikat przerywa też nagranie. Zmiana tekstu komunikatu albo nowy temat: popraw `tools/record-polish.sh` lub `content.json` i uruchom skrypt. Brak nagrania nazwy tematu nie blokuje gry (temat jest po prostu cichy, a konsola to zgłasza).
 - **Rozpoznawanie mowy:** każda próba (`listenOnce()`) to nowa instancja `SpeechRecognition`. Na czas nasłuchu ustaw `run.onPause`, żeby potwierdzenie wyjścia go przerywało. Konsola wypisuje „Rozpoznane warianty: [...]” dla każdej próby; z tych wpisów buduje się listy `accept` w `content.json`.
