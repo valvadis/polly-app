@@ -1,71 +1,8 @@
 # AGENTS.md
 
-Ten plik aktualizujemy przy każdej zmianie, która dotyka opisanych tu rzeczy: wymagań, komend, struktury plików albo konwencji. Sekcja „Wymagania” rozstrzyga spory o to, jak gra ma działać.
+[Specyfikacja gry](SPEC.md) określa, jak ma działać Polly. Przy zmianie wymagań zaktualizuj `SPEC.md`.
 
-## Projekt
-
-Gra do powtórek angielskiego słownictwa dla dwóch chłopców. Służy wyłącznie do powtórek słów, które poznali w szkole i przedszkolu; nie wprowadza nowych słów i nie zastępuje lekcji. Obaj korzystają z tej samej gry i tych samych tematów. Gra nie zakłada czytania; obsługa myszką i mikrofonem. Rodzic uruchamia grę, a poza nią utrzymuje listy słów i obrazki, edytując pliki.
-
-Statyczna strona w czystym HTML/CSS/JS: bez frameworków, kroku budowania, serwera aplikacji, kont i bazy danych. Przeglądarki: Chrome na macOS (tu gra jest sprawdzana na bieżąco) oraz telefony: Chrome na Androidzie i Safari albo Chrome na iPhonie (układ i dotyk sprawdzone tylko w emulacji Chrome; na prawdziwych urządzeniach jeszcze nie).
-
-## Wymagania
-
-### Przebieg i nawigacja
-- Cztery ekrany: **Start** (jeden duży przycisk) → **Menu tematów** (kafelki z ikoną tematu) → **Lekcja** (słuchanie, potem mówienie) → **Koniec** (pochwała głosem, wesoły dźwięk, automatyczny powrót do menu).
-- Domek jest tylko w lekcji i na ekranie końca; prowadzi do menu. Z lekcji dopiero po potwierdzeniu obrazkowym (bez tekstu i głosu). Wyjście niczego nie zapisuje. Na ekran Start gra wraca tylko po odświeżeniu strony.
-- Myszka: nazwa tematu pada po najechaniu na kafelek (po 200 ms), a kliknięcie od razu zaczyna lekcję. Dotyk: pierwsze dotknięcie kafelka podświetla go i odtwarza nazwę, drugie dotknięcie tego samego kafelka zaczyna lekcję.
-- Jeden poziom trudności, parametry stałe (`js/config.js`): słuchanie 4 obrazki do wyboru i 10 pytań, mówienie 5 obrazków.
-- Na ekranie lekcji pasek postępu i liczba słów do końca bieżącego etapu; licznik tylko maleje.
-
-### Słuchanie („słyszysz, klikasz”)
-- Gra wypowiada angielskie słowo i pokazuje 4 obrazki z tego samego tematu, dokładnie jeden poprawny. Pod każdym obrazkiem angielski podpis.
-- Polskie polecenie („Posłuchaj i kliknij obrazek.”) tylko przed pierwszym pytaniem. Duży głośnik powtarza słowo bez limitu.
-- Dobra odpowiedź: dźwięk sukcesu, podświetlenie, następne pytanie.
-- Zła odpowiedź: dźwięk pomyłki, gra powtarza słowo i czeka, aż dziecko kliknie właściwy obrazek (do skutku, bez podpowiedzi). Zawsze 10 pytań; błąd niczego nie dokłada.
-- Temat z mniej niż 10 słowami: słowa się powtarzają, ale nigdy dwa razy z rzędu.
-- Po kliknięciu odpowiedzi obrazki są zablokowane do końca reakcji gry; nowe pytanie odblokowuje się po 300 ms.
-
-### Mówienie („widzisz, mówisz”)
-- Ocena celowo łagodna: rozpoznawanie mowy dzieci bywa zawodne, więc gra nigdy nie mówi wprost, że dziecko powiedziało źle.
-- Jeden obrazek; polskie polecenie („Powiedz po angielsku, co to jest.”) tylko przy pierwszym. 5 różnych słów (4, gdy temat ma 4).
-- Dziecko klika duży mikrofon (wyraźnie pokazuje, że gra słucha) i mówi. Druga próba wymaga ponownego kliknięcia.
-- Uznanie: oczekiwane słowo (albo zapis z `accept`) występuje jako całe wyrazy w którymkolwiek wariancie rozpoznania. Wielkość liter, interpunkcja, przedimki (a, an, the) i dodatkowe słowa są ignorowane; liczba mnoga i cyfry tylko przez `accept`.
-- Uznana odpowiedź: dźwięk sukcesu, wzorcowa wymowa, następny obrazek.
-- Nieuznana próba (także ok. 6 s ciszy): dźwięk pomyłki i prośba „Powiedz jeszcze raz.”. Po drugiej: dźwięk pomyłki, gra wymawia słowo i idzie dalej.
-- Angielski podpis pod obrazkiem pojawia się dopiero po uznanej odpowiedzi albo po drugiej nieudanej próbie (po pierwszej go nie ma).
-- Brak rozpoznawania mowy albo mikrofonu (także awaria w trakcie) pomija (resztę) mówienia; lekcja kończy się zwykłym ekranem końca. Gdy z góry wiadomo, że mówienie nie zadziała, mikrofon w ogóle się nie pokazuje: na iPhonie w przeglądarce innej niż Safari (Chrome, Firefox, Edge) oraz po odmowie zgody albo usługi w tej samej wizycie.
-
-### Treści
-- Cała treść to `content.json` i `images/`. Dodanie słowa to jedna linijka w pliku i jeden PNG, bez zmian w kodzie:
-  ```json
-  { "id": "fruits", "name_pl": "Owoce", "words": [ { "en": "pear", "accept": ["pair"] } ] }
-  ```
-- `accept`: dodatkowe zapisy uznawane w mówieniu, głównie homofony i cyfry („pair”, „for”, „4”), które rozpoznawanie zwraca zamiast oczekiwanego słowa.
-- Obrazki: `images/<id tematu>/<słowo>.png` (małe litery, spacje → myślniki), ikona tematu `images/<id tematu>/_topic.png`; kwadratowe, przezroczyste tło.
-- Walidacja: słowo bez obrazka jest pomijane; temat bez ikony albo z mniej niż 4 słowami z obrazkami nie pojawia się w menu.
-- Nazwa tematu jest odtwarzana z nagrania `sounds/pl/topics/<id tematu>.m4a`; nowy temat wymaga nagrania (`tools/record-polish.sh`).
-
-### Dźwięk
-- Angielskie słowa: synteza mowy przeglądarki, głos brytyjski, tempo 0,85. Brak angielskiego głosu → czytelny komunikat dla rodzica na ekranie Start zamiast ciszy.
-- Polskie komunikaty (2 polecenia, prośba o powtórzenie, 5 losowanych pochwał, nazwy tematów) to nagrania w `sounds/pl/`; gra nie potrzebuje polskiego głosu.
-- Nowa wypowiedź przerywa poprzednią (także nagranie); szybkie klikanie nie układa kolejki.
-- Efekty (sukces, pomyłka, koniec lekcji) to osobne pliki audio, niezależne od mowy. Pochwała raz na lekcję, na ekranie końca: pochwała, dźwięk, powrót do menu.
-
-### Interfejs
-- Dziecko przechodzi całą grę bez czytania i bez precyzyjnych ruchów myszką. Każdy element ma obrazek lub ikonę; napisy tylko towarzyszą.
-- Nic się nie przewija; gra działa pionowo i poziomo.
-- Komputer (okno od 1024×640): cele co najmniej ok. 150 px z wyraźnymi odstępami.
-- Telefon (okno węższe niż 900 px albo niższe niż 600 px, od 360×640): domek 64 px, głośnik 84 px, mikrofon 112 px, obrazki odpowiedzi od ok. 100 px, kafelki tematów od 88 px. Pionowo obrazki odpowiedzi są w układzie 2×2, a mikrofon pod obrazkiem; poziomo wszystko w jednym rzędzie.
-- Element pod kursorem powiększa się albo dostaje obwódkę; przy dotyku lekko się wciska.
-- Bez presji: brak limitu czasu, „żyć”, punktów i ekranu przegranej.
-- Siedmiolatek przechodzi lekcję sam, łącznie z mówieniem; zgody na mikrofon udziela raz rodzic (w Chrome: „Zezwalaj przy każdej wizycie”).
-
-### Technikalia
-- Hosting statyczny z HTTPS (bez niego Chrome nie da mikrofonu). Aktualizacja treści = edycja pliku i ponowne wgranie.
-- `content.json` pobierany przy starcie z pominięciem pamięci podręcznej. Start pojawia się po wczytaniu treści i głosu; obrazki są sprawdzane w tle, a kliknięcie Start przed końcem sprawdzania pokazuje spinner. Błąd treści, brak głosu albo brak tematów do gry → komunikat dla rodzica.
-- Gra niczego nie zapisuje w przeglądarce (Local Storage pusty): brak postępów, wyników, historii i ustawień.
-- Rozpoznawanie mowy: Web Speech API, angielski, kilka wariantów wyniku. Chrome wysyła dźwięk do chmury, więc bez internetu mówienie odpada. Sama gra niczego nie nagrywa ani nie przechowuje.
-- Strona jest publiczna: żadnych zdjęć ani imion dzieci; obrazki i dźwięki tylko własne albo na licencji pozwalającej publikować (`CREDITS.md`).
+Aktualizuj ten plik przy zmianach komend, struktury plików lub konwencji.
 
 ## Komendy
 
@@ -84,6 +21,7 @@ Grę otwieraj zawsze przez serwer. Z `file://` nie działa pobieranie `content.j
 ```
 favicon.svg, favicon.png, apple-touch-icon.png   ikona aplikacji (papuga z OpenMoji); tytuł karty: „Polly – angielski dla dzieci”
 README.md      angielski opis projektu, uruchomienie lokalne i funkcje
+SPEC.md        cel projektu i wymagania gry
 index.html     cztery ekrany dziecka (Start, Menu, Lekcja, Koniec) jako <section>; ikony SVG w <symbol>
 style.css      cały wygląd: rozmiary w zmiennych CSS (komputer w :root, telefon w media queries na końcu pliku), układ bez przewijania
 content.json   JEDYNY plik treści: tematy, słowa, `accept`
@@ -113,7 +51,7 @@ tests/run.js   testy czystej logiki (narzędzie deweloperskie, uruchamiane w Nod
 
 ## Konwencje niewidoczne z kodu
 
-- **Nic spoza „Wymagań”.** Dodajemy tylko obsługę błędów i narzędzia deweloperskie, nazwane wprost jako takie. Nie ma poziomów trudności, ekranu ustawień ani wejścia rodzica: rodzic edytuje tylko pliki (`content.json`, `images/`, `js/config.js`).
+- **Nic spoza [wymagań gry](SPEC.md#wymagania).** Dodajemy tylko obsługę błędów i narzędzia deweloperskie, nazwane wprost jako takie. Nie ma poziomów trudności, ekranu ustawień ani wejścia rodzica: rodzic edytuje tylko pliki (`content.json`, `images/`, `js/config.js`).
 - **Kolejka mowy:** jedna reakcja gry (np. polecenie i słowo) to jeden komunikat `say([...])`, odtwarzany po kolei. Następny komunikat przerywa go w całości. Efekty dźwiękowe tej reguły nie podlegają.
 - **Dźwięk z plików idzie przez Web Audio** (`audio.js`), nie przez elementy `<audio>`: jeden `AudioContext` odblokowany w kliknięciu Start gra potem wszystko, także na iPhonie. Na iPhonie sesja audio jest ustawiana na `playback` (dźwięk także w trybie cichym), a `recognition.js` przełącza ją na `auto` na czas nasłuchu, bo `playback` nie dopuszcza mikrofonu.
 - **Odblokowanie w kliknięciu Start:** `unlockAudio()` zawsze, `unlockSpeech()` (cicha wypowiedź) tylko na iPhonie, gdzie synteza inaczej nie ruszy. W Chrome nie dodawaj takiej wypowiedzi i nie wołaj `speechSynthesis.cancel()` bez potrzeby: cancel() tuż po rozpoczęciu wypowiedzi potrafi zawiesić syntezę (gra wtedy milknie).
@@ -133,7 +71,6 @@ tests/run.js   testy czystej logiki (narzędzie deweloperskie, uruchamiane w Nod
 - **Grafiki:** OpenMoji (CC BY-SA 4.0), część przerobiona albo dorysowana w ich stylu (lista w `CREDITS.md`). Każde nowe źródło i każdą przeróbkę dopisz do `CREDITS.md`.
 - **Spójność obrazków:** obrazki w jednym temacie muszą do siebie pasować (ta sama perspektywa, kontur 2 px, paleta OpenMoji, podobna wielkość obiektu w kadrze) i nie mogą być łatwe do pomylenia, bo w słuchaniu dowolne 4 obrazki tematu trafiają razem. Nowe obrazki rysuj jako SVG `viewBox="0 0 72 72"`, renderuj do PNG 618×618 z przezroczystym tłem i zanim je dodasz, porównaj na arkuszu z resztą tematu. Zwierzęta są rysowane z boku, w całej postaci, **bez oczu, nosa i pyska** (tak jak oryginały OpenMoji: sylwetka, kontur 2 px, 1–3 płaskie kolory, cień w ciemniejszym odcieniu); nie dodawaj im twarzy z kreskówki. Gdy OpenMoji nie ma zwierzęcia w całej postaci, najpierw poszukaj w nim podobnego zwierzęcia i przerób je (chomik powstał z bobra 1F9AB: usunięty ogon, inne kolory, większe ucho); własny rysunek od zera to ostateczność, bo trudno trafić w ich kreskę.
 - **Język:** interfejs, komentarze i komunikaty po polsku; identyfikatory w kodzie po angielsku.
-- **Nie publikować** `.idea/`, `AGENTS.md`, `tools/` ani `tests/`.
 
 ## Definicja ukończenia
 
@@ -142,9 +79,9 @@ Praca jest skończona, gdy:
 1. `node tests/run.js` kończy się bez błędów, a składnia JS i `content.json` przechodzi sprawdzenia z sekcji „Komendy”.
 2. Gra otwarta przez serwer w Chrome nie ma błędów w konsoli, a zmienione zachowanie sprawdzono w prawdziwej przeglądarce. Dźwięku i mikrofonu nie da się sprawdzić bez oka i ucha: jeśli ich nie sprawdzono, mówimy to wprost.
 3. Przy oknie 1280×700 nie ma przewijania, a cele mają co najmniej 150 px. Po zmianie układu: w emulacji telefonu (360×640, 640×360, 390×844, 844×390) nic nie wychodzi poza ekran i nic na siebie nie nachodzi.
-4. Nie przybyło nic spoza „Wymagań” (poza obsługą błędów i narzędziami deweloperskimi), a Local Storage jest pusty.
+4. Nie przybyło nic spoza [wymagań gry](SPEC.md#wymagania) (poza obsługą błędów i narzędziami deweloperskimi), a Local Storage jest pusty.
 5. Nowe grafiki i dźwięki mają źródło w `CREDITS.md`.
-6. `AGENTS.md` jest zaktualizowany: wymagania, mapa plików, komendy, konwencje.
+6. Wymagania są aktualne w [SPEC.md](SPEC.md), a mapa plików, komendy i konwencje w `AGENTS.md`.
 
 ## Do sprawdzenia ręcznie
 
