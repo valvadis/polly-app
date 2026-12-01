@@ -1,6 +1,6 @@
 // Stałe gry. Rodzic może je zmienić, edytując ten plik.
 
-// Parametry lekcji (SPEC.md, „Wymagania”).
+// Parametry lekcji (docs/SPEC.md, „Wymagania”).
 export const LISTEN_OPTIONS = 4;
 export const LISTEN_QUESTIONS = 10;
 export const SPEAK_PICTURES = 5;

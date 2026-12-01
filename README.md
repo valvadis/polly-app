@@ -40,15 +40,7 @@ Microphone and speech recognition features require browser support and permissio
 
 Edit `content.json` to add or change topics and words. Add a matching square PNG for each word at `images/<topic-id>/<word>.png`, and a topic icon at `images/<topic-id>/_topic.png`. Word image filenames use lowercase English words, with spaces replaced by hyphens. A topic needs an icon and at least four words with images to appear in the game.
 
-See the [game specification (in Polish)](SPEC.md#treści) for `accept` entries and image requirements. Image and audio attributions are listed in [CREDITS.md](CREDITS.md).
-
-## Optional checks
-
-```bash
-node tests/run.js
-for f in js/*.js; do node --check "$f" || exit 1; done
-python3 -m json.tool content.json > /dev/null
-```
+See the [game specification (in Polish)](docs/SPEC.md#treści) for `accept` entries and image requirements. Image and audio attributions are listed in [CREDITS.md](CREDITS.md).
 
 ## Browser support
 

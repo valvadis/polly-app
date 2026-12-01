@@ -1,6 +1,6 @@
 # AGENTS.md
 
-[Specyfikacja gry](SPEC.md) określa, jak ma działać Polly. Przy zmianie wymagań zaktualizuj `SPEC.md`.
+[Specyfikacja gry](docs/SPEC.md) określa, jak ma działać Polly. Przy zmianie wymagań zaktualizuj `docs/SPEC.md`.
 
 Aktualizuj ten plik przy zmianach komend, struktury plików lub konwencji.
 
@@ -21,7 +21,8 @@ Grę otwieraj zawsze przez serwer. Z `file://` nie działa pobieranie `content.j
 ```
 favicon.svg, favicon.png, apple-touch-icon.png   ikona aplikacji (papuga z OpenMoji); tytuł karty: „Polly – angielski dla dzieci”
 README.md      angielski opis projektu, uruchomienie lokalne i funkcje
-SPEC.md        cel projektu i wymagania gry
+docs/SPEC.md   cel projektu i wymagania gry
+docs/E2E.md    scenariusze do przejścia w Chrome
 index.html     cztery ekrany dziecka (Start, Menu, Lekcja, Koniec) jako <section>; ikony SVG w <symbol>
 style.css      cały wygląd: rozmiary w zmiennych CSS (komputer w :root, telefon w media queries na końcu pliku), układ bez przewijania
 content.json   JEDYNY plik treści: tematy, słowa, `accept`
@@ -51,7 +52,7 @@ tests/run.js   testy czystej logiki (narzędzie deweloperskie, uruchamiane w Nod
 
 ## Konwencje niewidoczne z kodu
 
-- **Nic spoza [wymagań gry](SPEC.md#wymagania).** Dodajemy tylko obsługę błędów i narzędzia deweloperskie, nazwane wprost jako takie. Nie ma poziomów trudności, ekranu ustawień ani wejścia rodzica: rodzic edytuje tylko pliki (`content.json`, `images/`, `js/config.js`).
+- **Nic spoza [wymagań gry](docs/SPEC.md#wymagania).** Dodajemy tylko obsługę błędów i narzędzia deweloperskie, nazwane wprost jako takie. Nie ma poziomów trudności, ekranu ustawień ani wejścia rodzica: rodzic edytuje tylko pliki (`content.json`, `images/`, `js/config.js`).
 - **Kolejka mowy:** jedna reakcja gry (np. polecenie i słowo) to jeden komunikat `say([...])`, odtwarzany po kolei. Następny komunikat przerywa go w całości. Efekty dźwiękowe tej reguły nie podlegają.
 - **Dźwięk z plików idzie przez Web Audio** (`audio.js`), nie przez elementy `<audio>`: jeden `AudioContext` odblokowany w kliknięciu Start gra potem wszystko, także na iPhonie. Na iPhonie sesja audio jest ustawiana na `playback` (dźwięk także w trybie cichym), a `recognition.js` przełącza ją na `auto` na czas nasłuchu, bo `playback` nie dopuszcza mikrofonu.
 - **Odblokowanie w kliknięciu Start:** `unlockAudio()` zawsze, `unlockSpeech()` (cicha wypowiedź) tylko na iPhonie, gdzie synteza inaczej nie ruszy. W Chrome nie dodawaj takiej wypowiedzi i nie wołaj `speechSynthesis.cancel()` bez potrzeby: cancel() tuż po rozpoczęciu wypowiedzi potrafi zawiesić syntezę (gra wtedy milknie).
@@ -79,9 +80,11 @@ Praca jest skończona, gdy:
 1. `node tests/run.js` kończy się bez błędów, a składnia JS i `content.json` przechodzi sprawdzenia z sekcji „Komendy”.
 2. Gra otwarta przez serwer w Chrome nie ma błędów w konsoli, a zmienione zachowanie sprawdzono w prawdziwej przeglądarce. Dźwięku i mikrofonu nie da się sprawdzić bez oka i ucha: jeśli ich nie sprawdzono, mówimy to wprost.
 3. Przy oknie 1280×700 nie ma przewijania, a cele mają co najmniej 150 px. Po zmianie układu: w emulacji telefonu (360×640, 640×360, 390×844, 844×390) nic nie wychodzi poza ekran i nic na siebie nie nachodzi.
-4. Nie przybyło nic spoza [wymagań gry](SPEC.md#wymagania) (poza obsługą błędów i narzędziami deweloperskimi), a Local Storage jest pusty.
+4. Nie przybyło nic spoza [wymagań gry](docs/SPEC.md#wymagania) (poza obsługą błędów i narzędziami deweloperskimi), a Local Storage jest pusty.
 5. Nowe grafiki i dźwięki mają źródło w `CREDITS.md`.
-6. Wymagania są aktualne w [SPEC.md](SPEC.md), a mapa plików, komendy i konwencje w `AGENTS.md`.
+6. Wymagania są aktualne w [docs/SPEC.md](docs/SPEC.md), a mapa plików, komendy i konwencje w `AGENTS.md`.
+
+Scenariusze do samodzielnego przeprowadzenia w Chrome opisuje [docs/E2E.md](docs/E2E.md).
 
 ## Do sprawdzenia ręcznie
 

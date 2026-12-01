@@ -2,6 +2,7 @@
 
 import { ListeningRound, pickQuestionWords, pickOptions, pickSpeakWords } from '../js/questions.js';
 import { isAccepted, tokens } from '../js/matching.js';
+import { fileNameFor } from '../js/content.js';
 
 const results = [];
 function test(name, fn) {
@@ -110,6 +111,11 @@ test('normalizacja: małe litery, bez interpunkcji i przedimków, myślnik jak s
   assert(tokens("It's an ice-cream.").join() === 'its,ice,cream', tokens("It's an ice-cream.").join());
 });
 
+test('nazwa pliku obrazka dla słowa złożonego', () => {
+  const name = fileNameFor('  Dining   Room ');
+  assert(name === 'dining-room', `nazwa pliku: ${name}`);
+});
+
 const MATCH_CASES = [
   // [słowo, accept, warianty rozpoznania, oczekiwany wynik]
   ['apple', [], ['apple'], true],
@@ -119,6 +125,7 @@ const MATCH_CASES = [
   ['apple', [], ['it is a red apple'], true],
   ['apple', [], ['Apple?'], true],
   ['apple', [], ['apples'], false],
+  ['apple', ['apples'], ['apples'], true],
   ['apple', [], ['pineapple'], false],
   ['apple', [], ['banana', 'and apple'], true],
   ['apple', [], [], false],
@@ -129,12 +136,17 @@ const MATCH_CASES = [
   ['ten', ['10'], ['10'], true],
   ['four', ['4', 'for'], ['for'], true],
   ['four', ['4', 'for'], ['4'], true],
+  ['four', [], ['4'], false],
+  ['four', ['4'], ['14'], false],
   ['pear', ['pair'], ['a pair'], true],
   ['pear', ['pair'], ['bear'], false],
   ['ice cream', [], ['ice cream'], true],
   ['ice cream', [], ['ice-cream'], true],
   ['ice cream', [], ['cream ice'], false],
   ['ice cream', [], ['ice'], false],
+  ['living room', undefined, ['we are in the living room now'], true],
+  ['living room', [], ['living', 'room'], false],
+  ['living room', [], ['living in a room'], false],
 ];
 
 test('dopasowanie wypowiedzi: tabela przypadków', () => {
