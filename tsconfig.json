@@ -5,9 +5,8 @@
     "moduleResolution": "NodeNext",
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "strict": true,
-    "noEmitOnError": true,
+    "noEmit": true,
     "rootDir": "src",
-    "outDir": "dist/js",
     "types": ["dom-speech-recognition"]
   },
   "include": ["src"]

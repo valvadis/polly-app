@@ -17,15 +17,14 @@ Polly is a small, child-friendly game for practising familiar English vocabulary
 
 ## Run locally
 
-Use Node.js 22 or later with npm to build the game, and PHP or Python 3 to serve it. From the project directory, run the following commands.
+Use Node.js 22.12 or later with npm. Run these commands from the project directory.
 
 ```bash
 npm ci
-npm run build
-php -S localhost:8000 -t dist
+npm start
 ```
 
-Open <http://localhost:8000/>. To serve the same build with Python, use `python3 -m http.server 8000 --directory dist`.
+`npm start` builds the game and serves `dist/` locally. Open <http://localhost:8000/>.
 
 Edit the TypeScript modules in `src/` and the HTML, CSS, vocabulary, and media in `public/`. Run `npm run build` after edits, then refresh your browser.
 
@@ -50,6 +49,8 @@ Use `npm run typecheck` to check the application and test types. Browser scenari
 Edit `public/content.json` to add or change topics and words. Add a matching square PNG for each word at `public/images/<topic-id>/<word>.png`, and a topic icon at `public/images/<topic-id>/_topic.png`. Word image filenames use lowercase English words, with spaces replaced by hyphens. A topic needs an icon and at least four words with images to appear in the game.
 
 See the [game specification (in Polish)](docs/SPEC.md#treści) for `accept` entries and image requirements. Image and audio attributions are listed in [CREDITS.md](public/CREDITS.md).
+
+Run `npm run check:content` to check the JSON syntax after editing the dictionary.
 
 ## Browser support
 

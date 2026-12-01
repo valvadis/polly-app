@@ -8,13 +8,13 @@ Aktualizuj ten plik przy zmianach komend, struktury plików lub konwencji.
 
 | Cel | Komenda |
 |---|---|
-| Instalacja narzędzi | `npm ci` (Node.js 22 lub nowszy) |
-| Zbudowanie strony | `npm run build` po zmianach w `src/` lub `public/` |
-| Uruchomienie | `php -S localhost:8000 -t dist` (albo `python3 -m http.server 8000 --directory dist`) w katalogu projektu, potem http://localhost:8000/ |
+| Instalacja narzędzi | `npm ci` (Node.js 22.12 lub nowszy) |
+| Przebudowanie `dist/` | `npm run build` |
+| Uruchomienie | `npm start` w katalogu projektu buduje grę i udostępnia `dist/` pod http://localhost:8000/ |
 | Wszystkie testy automatyczne | `npm test` (buduje grę, sprawdza typy testów i uruchamia trzy zestawy) |
 | Jeden zestaw testów | `npm run test:unit`, `npm run test:integration` lub `npm run test:architecture` |
 | Sprawdzenie typów aplikacji i testów | `npm run typecheck` |
-| Sprawdzenie pliku treści | `python3 -m json.tool public/content.json > /dev/null` |
+| Sprawdzenie składni `public/content.json` | `npm run check:content` |
 | Nagranie polskich komunikatów i nazw tematów (macOS) | `tools/record-polish.sh` |
 
 Grę otwieraj zawsze przez serwer. Z `file://` nie działa pobieranie `content.json`, moduły ES ani mikrofon. Port trzymaj stały (8000), bo zgoda na mikrofon jest przypisana do adresu z portem. W DevTools włącz „Disable cache”, gdy podmieniasz obrazki.
@@ -26,8 +26,8 @@ Katalogiem głównym serwera jest wynik budowania w `dist/`. Na hosting wgrywaj 
 ```
 public/favicon.svg, public/favicon.png, public/apple-touch-icon.png   ikona aplikacji (papuga z OpenMoji); tytuł karty: „Polly – angielski dla dzieci”
 package.json, package-lock.json   polecenia npm i wersje narzędzi
-tsconfig.json  ścisłe sprawdzanie typów i generowanie modułów ES
-tools/build.mjs   kompilacja src/ i kopiowanie public/ do dist/
+tsconfig.json  ścisłe sprawdzanie typów przez tsc
+vite.config.ts   budowanie strony z src/ i public/ do dist/ oraz lokalny serwer na porcie 8000
 src/types.d.ts, src/browser.d.ts   typy treści gry i rozszerzeń przeglądarki
 README.md      angielski opis projektu, uruchomienie lokalne i funkcje
 docs/SPEC.md   cel projektu i wymagania gry
@@ -95,6 +95,7 @@ Praca jest skończona, gdy:
 4. Nie przybyło nic spoza [wymagań gry](docs/SPEC.md#wymagania) (poza obsługą błędów i narzędziami deweloperskimi), a Local Storage jest pusty.
 5. Nowe grafiki i dźwięki mają źródło w `public/CREDITS.md`.
 6. Wymagania są aktualne w [docs/SPEC.md](docs/SPEC.md), a mapa plików, komendy i konwencje w `AGENTS.md`.
+7. Przed zgłoszeniem zakończenia zadania uruchom `npm run build` po ostatniej zmianie. Sprawdź, czy polecenie zakończyło się pomyślnie, i zostaw aktualny `dist/` gotowy do publikacji.
 
 Scenariusze do samodzielnego przeprowadzenia w Chrome opisuje [docs/E2E.md](docs/E2E.md).
 

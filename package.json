@@ -2,8 +2,14 @@
   "name": "polly",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
-    "build": "node tools/build.mjs",
+    "build": "tsc --noEmit && vite build",
+    "prestart": "npm run build",
+    "start": "vite preview",
+    "check:content": "node -e \"require('./public/content.json')\"",
     "typecheck": "tsc --noEmit && tsc -p tests",
     "test": "npm run build && tsc -p tests && node --import=tsx --test \"tests/*/*.test.ts\"",
     "test:unit": "node --import=tsx --test \"tests/unit/*.test.ts\"",
@@ -14,6 +20,7 @@
     "@types/dom-speech-recognition": "0.0.6",
     "@types/node": "22.20.7",
     "tsx": "4.23.15",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vite": "8.4.0"
   }
 }

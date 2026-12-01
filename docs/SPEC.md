@@ -4,7 +4,7 @@
 
 Gra do powtórek angielskiego słownictwa dla dwóch chłopców. Służy wyłącznie do powtórek słów, które poznali w szkole i przedszkolu; nie wprowadza nowych słów i nie zastępuje lekcji. Obaj korzystają z tej samej gry i tych samych tematów. Gra nie zakłada czytania; obsługa myszką i mikrofonem. Rodzic uruchamia grę, a poza nią utrzymuje listy słów i obrazki, edytując pliki.
 
-Statyczna strona w HTML, CSS i TypeScript. Kompilator TypeScript tworzy moduły JavaScript dla przeglądarki. Gra działa bez frameworka, serwera aplikacji, kont i bazy danych. Przeglądarki: Chrome na macOS (tu gra jest sprawdzana na bieżąco) oraz telefony: Chrome na Androidzie i Safari albo Chrome na iPhonie (układ i dotyk sprawdzone tylko w emulacji Chrome; na prawdziwych urządzeniach jeszcze nie).
+Statyczna strona w HTML, CSS i TypeScript. Kompilator TypeScript sprawdza typy, a Vite buduje moduły JavaScript dla przeglądarki. Gra działa bez frameworka, serwera aplikacji, kont i bazy danych. Przeglądarki: Chrome na macOS (tu gra jest sprawdzana na bieżąco) oraz telefony: Chrome na Androidzie i Safari albo Chrome na iPhonie (układ i dotyk sprawdzone tylko w emulacji Chrome; na prawdziwych urządzeniach jeszcze nie).
 
 Kod gry znajduje się w `src/`, a edytowalne zasoby w `public/`. Poniższe ścieżki do zasobów są względne wobec `public/`. Polecenie `npm run build` składa stronę gotową do publikacji w `dist/`.
 
