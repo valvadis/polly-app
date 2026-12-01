@@ -1,0 +1,142 @@
+{
+  "topics": [
+    {
+      "id": "colors",
+      "name_pl": "Kolory",
+      "words": [
+        { "en": "red", "accept": ["read"] },
+        { "en": "blue", "accept": ["blew"] },
+        { "en": "green" },
+        { "en": "yellow" },
+        { "en": "orange" },
+        { "en": "purple" },
+        { "en": "brown" },
+        { "en": "black" },
+        { "en": "white" },
+        { "en": "pink" },
+        { "en": "gold", "accept": ["golden"] },
+        { "en": "silver" },
+        { "en": "grey", "accept": ["gray"] }
+      ]
+    },
+    {
+      "id": "fruits",
+      "name_pl": "Owoce",
+      "words": [
+        { "en": "apple" },
+        { "en": "banana" },
+        { "en": "pear", "accept": ["pair"] },
+        { "en": "strawberry" },
+        { "en": "orange" },
+        { "en": "grapes", "accept": ["grape"] },
+        { "en": "lemon" },
+        { "en": "cherry", "accept": ["cherries"] },
+        { "en": "watermelon" },
+        { "en": "pineapple" }
+      ]
+    },
+    {
+      "id": "vegetables",
+      "name_pl": "Warzywa",
+      "words": [
+        { "en": "carrot" },
+        { "en": "potato" },
+        { "en": "tomato" },
+        { "en": "cucumber" },
+        { "en": "broccoli" },
+        { "en": "onion" },
+        { "en": "garlic" },
+        { "en": "corn" },
+        { "en": "pepper" },
+        { "en": "peas", "accept": ["pea"] }
+      ]
+    },
+    {
+      "id": "animals",
+      "name_pl": "Zwierzęta",
+      "words": [
+        { "en": "dog" },
+        { "en": "cat" },
+        { "en": "cow" },
+        { "en": "pig" },
+        { "en": "horse" },
+        { "en": "sheep" },
+        { "en": "duck" },
+        { "en": "mouse" },
+        { "en": "fish" },
+        { "en": "bird" },
+        { "en": "rabbit" },
+        { "en": "snake" },
+        { "en": "lizard" },
+        { "en": "frog" },
+        { "en": "hamster" }
+      ]
+    },
+    {
+      "id": "numbers",
+      "name_pl": "Liczby",
+      "words": [
+        { "en": "one", "accept": ["1", "won"] },
+        { "en": "two", "accept": ["2", "to", "too"] },
+        { "en": "three", "accept": ["3"] },
+        { "en": "four", "accept": ["4", "for"] },
+        { "en": "five", "accept": ["5"] },
+        { "en": "six", "accept": ["6"] },
+        { "en": "seven", "accept": ["7"] },
+        { "en": "eight", "accept": ["8", "ate"] },
+        { "en": "nine", "accept": ["9"] },
+        { "en": "ten", "accept": ["10"] },
+        { "en": "eleven", "accept": ["11"] },
+        { "en": "twelve", "accept": ["12"] }
+      ]
+    },
+    {
+      "id": "adjectives",
+      "name_pl": "Przymiotniki",
+      "words": [
+        { "en": "happy" },
+        { "en": "sad" },
+        { "en": "angry" },
+        { "en": "hot" },
+        { "en": "cold" },
+        { "en": "tired" },
+        { "en": "scared" }
+      ]
+    },
+    {
+      "id": "house",
+      "name_pl": "Dom",
+      "words": [
+        { "en": "bedroom" },
+        { "en": "bathroom" },
+        { "en": "living room" },
+        { "en": "kitchen" },
+        { "en": "toilet" },
+        { "en": "dining room" },
+        { "en": "stairs", "accept": ["stair"] },
+        { "en": "door" },
+        { "en": "window" },
+        { "en": "plate" },
+        { "en": "fork" },
+        { "en": "knife" },
+        { "en": "glass" },
+        { "en": "mug" },
+        { "en": "table" },
+        { "en": "chair" }
+      ]
+    },
+    {
+      "id": "family",
+      "name_pl": "Rodzina",
+      "words": [
+        { "en": "mum", "accept": ["mom", "mummy", "mommy"] },
+        { "en": "dad", "accept": ["daddy"] },
+        { "en": "grandma", "accept": ["granny", "grandmother"] },
+        { "en": "grandpa", "accept": ["grandad", "granddad", "grandfather"] },
+        { "en": "sister" },
+        { "en": "brother" },
+        { "en": "child", "accept": ["kid"] }
+      ]
+    }
+  ]
+}

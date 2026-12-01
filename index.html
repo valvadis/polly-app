@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff6e0">
+  <title>Polly – angielski dla dzieci</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/main.js"></script>
+  <!-- Moduły pobierane równolegle, a nie poziom po poziomie importów. -->
+  <link rel="modulepreload" href="js/audio.js">
+  <link rel="modulepreload" href="js/config.js">
+  <link rel="modulepreload" href="js/content.js">
+  <link rel="modulepreload" href="js/debug.js">
+  <link rel="modulepreload" href="js/lesson.js">
+  <link rel="modulepreload" href="js/listening.js">
+  <link rel="modulepreload" href="js/matching.js">
+  <link rel="modulepreload" href="js/progress.js">
+  <link rel="modulepreload" href="js/questions.js">
+  <link rel="modulepreload" href="js/recognition.js">
+  <link rel="modulepreload" href="js/sounds.js">
+  <link rel="modulepreload" href="js/speaking.js">
+  <link rel="modulepreload" href="js/voice.js">
+</head>
+<body>
+
+  <!-- Ikony interfejsu (własne SVG, bez zewnętrznych plików). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="icon-home" viewBox="0 0 64 64">
+      <path d="M8 30 L32 9 L56 30" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M15 27 V54 H27 V40 H37 V54 H49 V27" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-play" viewBox="0 0 64 64">
+      <path d="M22 13 L52 32 L22 51 Z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-speaker" viewBox="0 0 64 64">
+      <path d="M8 24 H20 L36 10 V54 L20 40 H8 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 22 Q50 32 44 42" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      <path d="M50 14 Q62 32 50 50" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-mic" viewBox="0 0 64 64">
+      <rect x="22" y="4" width="20" height="34" rx="10" fill="currentColor"/>
+      <path d="M13 28 Q13 48 32 48 Q51 48 51 28" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      <path d="M32 48 V58 M22 59 H42" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-star" viewBox="0 0 64 64">
+      <path d="M32 4 L40.5 22.5 L60.5 24.5 L45.5 38 L49.5 58 L32 48 L14.5 58 L18.5 38 L3.5 24.5 L23.5 22.5 Z" fill="currentColor" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-warning" viewBox="0 0 64 64">
+      <path d="M32 6 L60 56 H4 Z" fill="currentColor"/>
+      <path d="M32 24 V40" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="32" cy="48" r="3.5" fill="#fff"/>
+    </symbol>
+  </svg>
+
+  <!-- 1. Start -->
+  <section id="screen-start" class="screen active" data-state="loading">
+    <div class="spinner" aria-label="Ładowanie"></div>
+    <button id="start-button" class="big-round" aria-label="Start">
+      <svg><use href="#icon-play"/></svg>
+    </button>
+    <div id="parent-messages" class="parent-messages" role="alert"></div>
+  </section>
+
+  <!-- 2. Menu tematów -->
+  <section id="screen-menu" class="screen">
+    <div id="topic-tiles" class="tiles"></div>
+  </section>
+
+  <!-- 3. Lekcja -->
+  <section id="screen-lesson" class="screen">
+    <header class="bar">
+      <button class="home" data-action="home" aria-label="Powrót">
+        <svg><use href="#icon-home"/></svg>
+      </button>
+    </header>
+    <!-- Postęp bieżącego etapu: pasek i liczba słów, które zostały. -->
+    <div id="progress" class="progress" hidden>
+      <div class="progress-track"><div class="progress-fill"></div></div>
+      <span class="progress-count"></span>
+    </div>
+    <!-- Słuchanie: głośnik powtarza słowo, dziecko klika jeden z obrazków. -->
+    <div id="listening" class="listening" hidden>
+      <button id="speaker" class="speaker" aria-label="Powtórz słowo" disabled>
+        <svg><use href="#icon-speaker"/></svg>
+      </button>
+      <div id="answers" class="answers locked"></div>
+    </div>
+    <!-- Mówienie: jeden obrazek, dziecko klika mikrofon i mówi. -->
+    <div id="speaking" class="speaking" hidden>
+      <div class="speak-column">
+        <div class="speak-card"><img id="speak-picture" alt="" draggable="false"></div>
+        <div id="speak-caption" class="word-caption"></div>
+      </div>
+      <button id="mic" class="mic" data-state="busy" aria-label="Mikrofon" disabled>
+        <svg><use href="#icon-mic"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- 4. Koniec lekcji -->
+  <section id="screen-end" class="screen">
+    <header class="bar">
+      <button class="home" data-action="home" aria-label="Powrót">
+        <svg><use href="#icon-home"/></svg>
+      </button>
+    </header>
+    <svg class="end-star" aria-hidden="true"><use href="#icon-star"/></svg>
+  </section>
+
+  <!-- Potwierdzenie wyjścia z lekcji: bez tekstu i bez głosu. -->
+  <div id="confirm-exit" class="overlay" hidden>
+    <button id="exit-continue" class="choice choice-continue" aria-label="Graj dalej">
+      <svg><use href="#icon-play"/></svg>
+    </button>
+    <button id="exit-leave" class="choice choice-leave" aria-label="Wyjdź">
+      <svg><use href="#icon-home"/></svg>
+    </button>
+  </div>
+
+</body>
+</html>
