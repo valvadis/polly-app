@@ -12,11 +12,11 @@ const FILES = {
 preloadAudio(Object.values(FILES));
 
 // Odtwarzania w toku; stopSounds() kończy je wszystkie.
-const playing = new Set();
+const playing = new Set<ReturnType<typeof playAudio>>();
 
 // Odtwarza efekt. Zwraca true po zakończeniu (także gdy pliku nie da się odtworzyć,
 // bo gra ma iść dalej), a false, jeśli przerwało go stopSounds().
-export async function playSound(name) {
+export async function playSound(name: keyof typeof FILES) {
   const handle = playAudio(FILES[name]);
   playing.add(handle);
   const ok = await handle.done;

@@ -6,7 +6,7 @@ import { playAudio, preloadAudio, IS_IOS } from './audio.js';
 import { debugLog } from './debug.js';
 
 const synth = window.speechSynthesis;
-const chosen = { en: null };
+const chosen: { en: SpeechSynthesisVoice | null } = { en: null };
 
 // Numer bieżącej wypowiedzi. Każda nowa wypowiedź go zwiększa,
 // więc starsze (przerwane) wiedzą, że mają się zakończyć.
@@ -14,20 +14,20 @@ let current = 0;
 
 // Chrome potrafi odśmiecić wypowiedź w trakcie i zgubić jej zdarzenie końca,
 // dlatego trzymamy referencje do czasu zakończenia.
-const alive = new Set();
+const alive = new Set<SpeechSynthesisUtterance>();
 
 if (synth) {
   synth.cancel();
   window.addEventListener('pagehide', () => synth.cancel());
 }
 
-const hasPreferred = (list, { preferred }) => list.some((v) => preferred.some((name) => v.name.startsWith(name)));
+const hasPreferred = (list: SpeechSynthesisVoice[], { preferred }: typeof VOICES.en) => list.some((v) => preferred.some((name) => v.name.startsWith(name)));
 
 // Lista głosów przychodzi asynchronicznie i porcjami: Chrome najpierw podaje
 // głosy sieciowe, a systemowe dokłada później (warianty Enhanced bywają w osobnej porcji).
 // Czekamy, aż lista przestanie się zmieniać: 0,5 s, gdy jest już preferowany głos angielski,
 // albo 1 s w przeciwnym razie.
-function waitForVoiceList() {
+function waitForVoiceList(): Promise<SpeechSynthesisVoice[]> {
   return new Promise((resolve) => {
     const deadline = Date.now() + VOICES_WAIT_MS;
     let lastCount = -1;
@@ -53,16 +53,16 @@ function waitForVoiceList() {
   });
 }
 
-function pickVoice(list, { lang, preferred }) {
+function pickVoice(list: SpeechSynthesisVoice[], { lang, preferred }: typeof VOICES.en) {
   const prefix = lang.split('-')[0].toLowerCase();
   const inLang = list.filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith(prefix));
   // Przy kilku wariantach tego samego głosu bierzemy najlepszy: Premium, potem Enhanced, potem zwykły.
-  const quality = (v) => (/premium/i.test(v.name) ? 2 : /enhanced|rozszerzon/i.test(v.name) ? 1 : 0);
+  const quality = (v: SpeechSynthesisVoice) => (/premium/i.test(v.name) ? 2 : /enhanced|rozszerzon/i.test(v.name) ? 1 : 0);
   for (const name of preferred) {
     const matches = inLang.filter((v) => v.name.startsWith(name)).sort((a, b) => quality(b) - quality(a));
     if (matches.length) return matches[0];
   }
-  const exact = (v) => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase();
+  const exact = (v: SpeechSynthesisVoice) => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase();
   return (
     inLang.find((v) => exact(v) && v.localService) ||
     inLang.find((v) => v.localService) ||
@@ -77,7 +77,7 @@ function pickVoice(list, { lang, preferred }) {
 // nie blokuje gry: wypowiedzi dostają wtedy sam język, a głos dobiera system.
 export async function initVoices() {
   if (!synth) return false;
-  const choose = (list) => {
+  const choose = (list: SpeechSynthesisVoice[]) => {
     chosen.en = pickVoice(list, VOICES.en);
     debugLog('Głos angielski:', chosen.en?.name ?? '(domyślny systemowy)');
   };
@@ -94,14 +94,14 @@ export async function initVoices() {
 
 // --- Nagrania (polskie komunikaty) ---------------------------------------------
 
-let playingClip = null; // uchwyt playAudio() bieżącego nagrania
+let playingClip: ReturnType<typeof playAudio> | null = null; // uchwyt playAudio() bieżącego nagrania
 
 // Pobiera nagrania z wyprzedzeniem, żeby zabrzmiały bez opóźnienia.
-export function preloadClips(urls) {
+export function preloadClips(urls: string[]) {
   preloadAudio(urls);
 }
 
-async function playClip(url, id) {
+async function playClip(url: string, id: number) {
   if (id !== current) return;
   const handle = playAudio(url);
   playingClip = handle;
@@ -145,7 +145,7 @@ export function stopSpeaking() {
   }
 }
 
-function speakOne(text, id) {
+function speakOne(text: string, id: number): Promise<void> {
   return new Promise((resolve) => {
     const settings = VOICES.en;
     const u = new SpeechSynthesisUtterance(text);
@@ -178,12 +178,12 @@ function speakOne(text, id) {
 // Odtwarza po kolei części jako jeden komunikat: { clip: url } to polskie nagranie,
 // { text } to angielskie słowo z syntezy. Nowy komunikat przerywa poprzedni w całości.
 // Zwraca true, jeśli komunikat zabrzmiał do końca, a false, jeśli go przerwano.
-export async function say(parts) {
+export async function say(parts: ({ clip: string } | { text: string; lang?: string })[]) {
   stopSpeaking();
   const id = current;
   for (const part of parts) {
     if (id !== current) return false;
-    if (part.clip) await playClip(part.clip, id);
+    if ('clip' in part) await playClip(part.clip, id);
     else if (synth) await speakOne(part.text, id);
   }
   return id === current;

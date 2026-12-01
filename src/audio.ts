@@ -7,9 +7,9 @@ export const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 const Context = window.AudioContext || window.webkitAudioContext;
-let ctx = null;
-const raw = new Map(); // url → Promise<ArrayBuffer | null>: pobrane, jeszcze niezdekodowane
-const decoded = new Map(); // url → Promise<AudioBuffer | null>
+let ctx: AudioContext | null = null;
+const raw = new Map<string, Promise<ArrayBuffer | null>>(); // url → Promise<ArrayBuffer | null>: pobrane, jeszcze niezdekodowane
+const decoded = new Map<string, Promise<AudioBuffer | null>>(); // url → Promise<AudioBuffer | null>
 
 function context() {
   if (!ctx && Context) ctx = new Context();
@@ -19,7 +19,7 @@ function context() {
 // iPhone (Safari 16.4+): rodzaj sesji audio. 'playback' gra także w trybie cichym, ale nie pozwala
 // używać mikrofonu, więc na czas nasłuchu recognition.js przełącza sesję na 'auto'.
 // W innych przeglądarkach nic nie robi.
-export function setAudioSession(type) {
+export function setAudioSession(type: 'auto' | 'playback') {
   try {
     if (navigator.audioSession) navigator.audioSession.type = type;
   } catch {
@@ -41,7 +41,7 @@ export function unlockAudio() {
 }
 
 // Pobiera plik z wyprzedzeniem (bez dekodowania, więc nie potrzeba jeszcze AudioContext).
-export function preloadAudio(urls) {
+export function preloadAudio(urls: string[]) {
   for (const url of urls) {
     if (!raw.has(url)) {
       raw.set(
@@ -60,16 +60,16 @@ export function preloadAudio(urls) {
   }
 }
 
-function buffer(url) {
+function buffer(url: string) {
   if (!decoded.has(url)) {
     preloadAudio([url]);
     decoded.set(
       url,
-      raw.get(url).then((data) => {
+      raw.get(url)!.then((data) => {
         const c = context();
         if (!data || !c) return null;
         // Forma z funkcjami zwrotnymi działa także w starszym Safari.
-        return new Promise((resolve) => {
+        return new Promise<AudioBuffer | null>((resolve) => {
           c.decodeAudioData(data, resolve, () => {
             console.warn(`Nie udało się odczytać dźwięku ${url}.`);
             resolve(null);
@@ -78,16 +78,16 @@ function buffer(url) {
       })
     );
   }
-  return decoded.get(url);
+  return decoded.get(url)!;
 }
 
 // Odtwarza plik. Zwraca { done, stop }: done to Promise<boolean>, true po zakończeniu
 // (także gdy pliku nie da się odtworzyć, bo gra ma iść dalej), false po stop().
-export function playAudio(url) {
+export function playAudio(url: string) {
   let stopped = false;
-  let source = null;
-  let finish;
-  const done = new Promise((resolve) => {
+  let source: AudioBufferSourceNode | null = null;
+  let finish!: (ok: boolean) => void;
+  const done = new Promise<boolean>((resolve) => {
     finish = resolve;
   });
   buffer(url).then((audioBuffer) => {

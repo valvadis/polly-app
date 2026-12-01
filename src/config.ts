@@ -59,4 +59,4 @@ export const PL_CLIPS = {
   tryAgain: 'sounds/pl/try-again.m4a', // „Powiedz jeszcze raz.”
   praises: [1, 2, 3, 4, 5].map((n) => `sounds/pl/praise-${n}.m4a`), // „Brawo!”, „Świetnie!”, „Super!”, „Doskonale!”, „Bardzo dobrze!”
 };
-export const topicNameClip = (topicId) => `sounds/pl/topics/${encodeURIComponent(topicId)}.m4a`;
+export const topicNameClip = (topicId: string) => `sounds/pl/topics/${encodeURIComponent(topicId)}.m4a`;

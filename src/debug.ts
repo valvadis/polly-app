@@ -3,10 +3,10 @@
 // bo na telefonie nie ma konsoli (np. powód pominięcia mówienia albo rozpoznane warianty).
 
 const onScreen = new URLSearchParams(location.search).has('debug');
-const lines = [];
-let box = null;
+const lines: string[] = [];
+let box: HTMLPreElement | null = null;
 
-export function debugLog(...parts) {
+export function debugLog(...parts: unknown[]) {
   console.info(...parts);
   if (!onScreen) return;
   if (!box) {

@@ -1,28 +1,29 @@
 // Rozruch gry, ekran Start, menu tematów i przełączanie ekranów.
 
+import type { ScreenName, Topic } from './types.js';
 import { HOVER_SPEAK_DELAY_MS, PL_CLIPS, topicNameClip } from './config.js';
-import { loadContent, validateTopics, preloadTopic, ContentError } from './content.js';
+import { loadContent, validateTopics, preloadTopic, ContentError, ValidationError } from './content.js';
 import { initVoices, say, stopSpeaking, preloadClips, unlockSpeech } from './voice.js';
 import { unlockAudio } from './audio.js';
 import { initLesson, startLesson, requestExit, leaveLesson } from './lesson.js';
 
 const screens = {
-  start: document.getElementById('screen-start'),
-  menu: document.getElementById('screen-menu'),
-  lesson: document.getElementById('screen-lesson'),
-  end: document.getElementById('screen-end'),
+  start: document.getElementById('screen-start')!,
+  menu: document.getElementById('screen-menu')!,
+  lesson: document.getElementById('screen-lesson')!,
+  end: document.getElementById('screen-end')!,
 };
-const startButton = document.getElementById('start-button');
-const messagesBox = document.getElementById('parent-messages');
-const tilesBox = document.getElementById('topic-tiles');
+const startButton = document.getElementById('start-button')!;
+const messagesBox = document.getElementById('parent-messages')!;
+const tilesBox = document.getElementById('topic-tiles')!;
 
-let currentScreen = 'start';
-let topics = [];
+let currentScreen: ScreenName = 'start';
+let topics: Topic[] = [];
 let topicsReady = false; // sprawdzanie obrazków skończone, menu gotowe
 let menuRequested = false; // kliknięto Start, zanim menu było gotowe
-const parentMessages = [];
+const parentMessages: string[] = [];
 
-function show(name) {
+function show(name: ScreenName) {
   stopSpeaking();
   selectTile(null);
   for (const [key, el] of Object.entries(screens)) {
@@ -39,7 +40,7 @@ const VOICE_HELP =
   'Treść mówiona → Głos systemowy → Zarządzaj głosami; telefon: ustawienia zamiany tekstu na mowę). ' +
   'Potem odśwież stronę.';
 
-function addParentMessages(messages) {
+function addParentMessages(messages: string[]) {
   parentMessages.push(...messages);
   messagesBox.replaceChildren(
     ...parentMessages.map((text) => {
@@ -77,7 +78,7 @@ function renderMenu() {
       tile.append(img, caption);
 
       // Myszka: nazwa tematu po najechaniu kursorem, kliknięcie zaczyna lekcję.
-      let timer = null;
+      let timer: number | undefined;
       tile.addEventListener('pointerenter', (event) => {
         if (event.pointerType !== 'mouse') return;
         preloadTopic(topic); // obrazki tematu pobierają się, zanim dziecko kliknie
@@ -105,8 +106,8 @@ function renderMenu() {
 let lastPointerType = 'mouse';
 document.addEventListener('pointerdown', (event) => { lastPointerType = event.pointerType || 'mouse'; }, true);
 
-let selectedTile = null;
-function selectTile(tile) {
+let selectedTile: HTMLButtonElement | null = null;
+function selectTile(tile: HTMLButtonElement | null) {
   selectedTile?.classList.remove('selected');
   selectedTile = tile;
   tile?.classList.add('selected');
@@ -152,7 +153,7 @@ window.addEventListener('orientationchange', () => setTimeout(fitTiles, 200));
 // Domek (tylko w lekcji i na ekranie końca) prowadzi do menu tematów:
 // z ekranu końca od razu, z lekcji po potwierdzeniu.
 document.addEventListener('click', (event) => {
-  if (!event.target.closest('[data-action="home"]')) return;
+  if (!(event.target instanceof Element) || !event.target.closest('[data-action="home"]')) return;
   if (currentScreen === 'lesson') requestExit();
   else if (currentScreen === 'end') leaveLesson();
 });
@@ -210,7 +211,7 @@ async function boot() {
   if (parentMessages.length === 0) screens.start.dataset.state = 'ready';
 }
 
-function onTopicsReady(validTopics) {
+function onTopicsReady(validTopics: Topic[]) {
   topics = validTopics;
   preloadClips(topics.map((topic) => topicNameClip(topic.id)));
   renderMenu();
@@ -218,9 +219,9 @@ function onTopicsReady(validTopics) {
   if (menuRequested && parentMessages.length === 0) show('menu');
 }
 
-function onTopicsFailed(err) {
+function onTopicsFailed(err: unknown) {
   // Błąd samego pliku treści zgłasza boot(); tu wynik sprawdzania obrazków albo nieoczekiwany błąd.
-  if (err instanceof ContentError && !err.fromValidation) return;
+  if (err instanceof ContentError && !(err instanceof ValidationError)) return;
   console.error(err);
   addParentMessages([err instanceof ContentError ? err.message : `Błąd sprawdzania obrazków: ${err}`]);
 }

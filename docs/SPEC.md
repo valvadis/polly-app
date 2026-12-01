@@ -4,7 +4,9 @@
 
 Gra do powtórek angielskiego słownictwa dla dwóch chłopców. Służy wyłącznie do powtórek słów, które poznali w szkole i przedszkolu; nie wprowadza nowych słów i nie zastępuje lekcji. Obaj korzystają z tej samej gry i tych samych tematów. Gra nie zakłada czytania; obsługa myszką i mikrofonem. Rodzic uruchamia grę, a poza nią utrzymuje listy słów i obrazki, edytując pliki.
 
-Statyczna strona w czystym HTML/CSS/JS: bez frameworków, kroku budowania, serwera aplikacji, kont i bazy danych. Przeglądarki: Chrome na macOS (tu gra jest sprawdzana na bieżąco) oraz telefony: Chrome na Androidzie i Safari albo Chrome na iPhonie (układ i dotyk sprawdzone tylko w emulacji Chrome; na prawdziwych urządzeniach jeszcze nie).
+Statyczna strona w HTML, CSS i TypeScript. Kompilator TypeScript tworzy moduły JavaScript dla przeglądarki. Gra działa bez frameworka, serwera aplikacji, kont i bazy danych. Przeglądarki: Chrome na macOS (tu gra jest sprawdzana na bieżąco) oraz telefony: Chrome na Androidzie i Safari albo Chrome na iPhonie (układ i dotyk sprawdzone tylko w emulacji Chrome; na prawdziwych urządzeniach jeszcze nie).
+
+Kod gry znajduje się w `src/`, a edytowalne zasoby w `public/`. Poniższe ścieżki do zasobów są względne wobec `public/`. Polecenie `npm run build` składa stronę gotową do publikacji w `dist/`.
 
 ## Wymagania
 
@@ -12,7 +14,7 @@ Statyczna strona w czystym HTML/CSS/JS: bez frameworków, kroku budowania, serwe
 - Cztery ekrany: **Start** (jeden duży przycisk) → **Menu tematów** (kafelki z ikoną tematu) → **Lekcja** (słuchanie, potem mówienie) → **Koniec** (pochwała głosem, wesoły dźwięk, automatyczny powrót do menu).
 - Domek jest tylko w lekcji i na ekranie końca; prowadzi do menu. Z lekcji dopiero po potwierdzeniu obrazkowym (bez tekstu i głosu). Wyjście niczego nie zapisuje. Na ekran Start gra wraca tylko po odświeżeniu strony.
 - Myszka: nazwa tematu pada po najechaniu na kafelek (po 200 ms), a kliknięcie od razu zaczyna lekcję. Dotyk: pierwsze dotknięcie kafelka podświetla go i odtwarza nazwę, drugie dotknięcie tego samego kafelka zaczyna lekcję.
-- Jeden poziom trudności, parametry stałe (`js/config.js`): słuchanie 4 obrazki do wyboru i 10 pytań, mówienie 5 obrazków.
+- Jeden poziom trudności, parametry stałe (`src/config.ts`): słuchanie 4 obrazki do wyboru i 10 pytań, mówienie 5 obrazków.
 - Na ekranie lekcji pasek postępu i liczba słów do końca bieżącego etapu; licznik tylko maleje.
 
 ### Słuchanie („słyszysz, klikasz”)
@@ -59,7 +61,7 @@ Statyczna strona w czystym HTML/CSS/JS: bez frameworków, kroku budowania, serwe
 - Siedmiolatek przechodzi lekcję sam, łącznie z mówieniem; zgody na mikrofon udziela raz rodzic (w Chrome: „Zezwalaj przy każdej wizycie”).
 
 ### Technikalia
-- Hosting statyczny z HTTPS (bez niego Chrome nie da mikrofonu). Aktualizacja treści = edycja pliku i ponowne wgranie.
+- Hosting statyczny z HTTPS (bez niego Chrome nie da mikrofonu). Aktualizacja treści = edycja pliku w `public/`, ponowne zbudowanie i wgranie strony.
 - `content.json` pobierany przy starcie z pominięciem pamięci podręcznej. Start pojawia się po wczytaniu treści i głosu; obrazki są sprawdzane w tle, a kliknięcie Start przed końcem sprawdzania pokazuje spinner. Błąd treści, brak głosu albo brak tematów do gry → komunikat dla rodzica.
 - Gra niczego nie zapisuje w przeglądarce (Local Storage pusty): brak postępów, wyników, historii i ustawień.
 - Rozpoznawanie mowy: Web Speech API, angielski, kilka wariantów wyniku. Chrome wysyła dźwięk do chmury, więc bez internetu mówienie odpada. Sama gra niczego nie nagrywa ani nie przechowuje.

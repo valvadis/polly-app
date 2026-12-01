@@ -1,6 +1,7 @@
 // Przebieg lekcji: słuchanie → mówienie (pomijane bez mikrofonu) → ekran końca → menu.
 // Wyjście domkiem: potwierdzenie obrazkowe, lekcja wstrzymana; „wyjdź” przerywa wszystko naraz.
 
+import type { ScreenName, Topic } from './types.js';
 import { PL_CLIPS, TOPIC_PRELOAD_WAIT_MS } from './config.js';
 import { say, stopSpeaking } from './voice.js';
 import { playSound, stopSounds } from './sounds.js';
@@ -13,16 +14,14 @@ export class Cancelled extends Error {}
 
 // Jeden przebieg lekcji: wspólny sygnał przerwania i wstrzymanie na czas potwierdzenia wyjścia.
 export class LessonRun {
-  constructor() {
-    this.controller = new AbortController();
-    this.paused = false;
-    this.pauseCount = 0;
-    this.resumeWaiters = [];
-    // Co zrobić po powrocie z potwierdzenia (np. powtórzyć bieżące słowo).
-    this.onResume = null;
-    // Co przerwać przy wstrzymaniu (np. trwający nasłuch mikrofonu).
-    this.onPause = null;
-  }
+  private readonly controller = new AbortController();
+  paused = false;
+  private pauseCount = 0;
+  private resumeWaiters: Array<() => void> = [];
+  // Co zrobić po powrocie z potwierdzenia (np. powtórzyć bieżące słowo).
+  onResume: (() => void) | null = null;
+  // Co przerwać przy wstrzymaniu (np. trwający nasłuch mikrofonu).
+  onPause: (() => void) | null = null;
 
   get cancelled() {
     return this.controller.signal.aborted;
@@ -33,7 +32,7 @@ export class LessonRun {
   }
 
   // Czeka na wywołanie `resolve` przez kod podpięty w `setup(resolve)`; przerywa się przy wyjściu.
-  waitFor(setup) {
+  waitFor<T>(setup: (done: (value: T) => void) => void): Promise<T> {
     this.check();
     return new Promise((resolve, reject) => {
       const onAbort = () => reject(new Cancelled());
@@ -45,18 +44,18 @@ export class LessonRun {
     });
   }
 
-  wait(ms) {
-    return this.waitFor((done) => setTimeout(done, ms));
+  wait(ms: number) {
+    return this.waitFor<void>((done) => setTimeout(done, ms));
   }
 
   waitUnpaused() {
     if (!this.paused) return Promise.resolve(this.check());
-    return this.waitFor((done) => this.resumeWaiters.push(done));
+    return this.waitFor<void>((done) => this.resumeWaiters.push(done));
   }
 
   // Krok reakcji gry (wypowiedź albo efekt). Przerwany przez wstrzymanie,
   // powtarza się po powrocie, żeby dziecko nie przegapiło reakcji.
-  async step(action) {
+  async step(action: () => Promise<boolean>) {
     for (;;) {
       await this.waitUnpaused();
       const before = this.pauseCount;
@@ -88,24 +87,24 @@ export class LessonRun {
   }
 }
 
-const overlay = document.getElementById('confirm-exit');
-let show = () => {};
-let run = null;
-let lastPraise = null;
+const overlay = document.getElementById('confirm-exit')!;
+let show: (screen: ScreenName) => void = () => {};
+let run: LessonRun | null = null;
+let lastPraise: string | null = null;
 
-export function initLesson(options) {
+export function initLesson(options: { show: (screen: ScreenName) => void }) {
   show = options.show;
-  document.getElementById('exit-continue').addEventListener('click', () => {
+  document.getElementById('exit-continue')!.addEventListener('click', () => {
     overlay.hidden = true;
     run?.resume();
   });
-  document.getElementById('exit-leave').addEventListener('click', () => {
+  document.getElementById('exit-leave')!.addEventListener('click', () => {
     overlay.hidden = true;
     leaveLesson();
   });
 }
 
-export async function startLesson(topic) {
+export async function startLesson(topic: Topic) {
   run?.cancel();
   const current = new LessonRun();
   run = current;
@@ -126,7 +125,7 @@ export async function startLesson(topic) {
   }
 }
 
-async function runEnd(current) {
+async function runEnd(current: LessonRun) {
   hideProgress();
   show('end');
   const options = PL_CLIPS.praises.filter((p) => p !== lastPraise);

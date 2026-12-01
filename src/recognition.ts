@@ -4,6 +4,11 @@ import { RECOGNITION } from './config.js';
 import { setAudioSession, IS_IOS } from './audio.js';
 import { debugLog } from './debug.js';
 
+export type RecognitionOutcome =
+  | { status: 'heard'; alternatives: string[] }
+  | { status: 'unavailable'; reason: string }
+  | { status: 'stopped' | 'silence' };
+
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 // Na iPhonie i iPadzie rozpoznawanie mowy działa tylko w Safari. Chrome, Firefox, Edge i inne
@@ -17,7 +22,7 @@ const UNAVAILABLE = new Set(['not-allowed', 'service-not-allowed', 'audio-captur
 // pomijają mówienie od razu, zamiast pokazywać mikrofon i kończyć się po dotknięciu.
 const PERMANENT = new Set(['not-allowed', 'service-not-allowed']);
 
-let blocked = null;
+let blocked: string | null = null;
 if (!Recognition) blocked = 'przeglądarka nie ma rozpoznawania mowy';
 else if (IOS_OTHER_BROWSER) blocked = 'na iPhonie rozpoznawanie mowy działa tylko w Safari';
 
@@ -33,22 +38,22 @@ export function recognitionProblem() {
 //   { status: 'unavailable', reason }           mikrofon lub usługa niedostępne
 //   { status: 'stopped' }                       przerwane przez grę (stop())
 // onListening() jest wołane, gdy przeglądarka faktycznie zaczęła słuchać.
-export function listenOnce({ onListening } = {}) {
-  let settle;
-  const result = new Promise((resolve) => (settle = resolve));
-  const alternatives = [];
-  const timers = [];
+export function listenOnce({ onListening }: { onListening?: () => void } = {}) {
+  let settle!: (outcome: RecognitionOutcome) => void;
+  const result = new Promise<RecognitionOutcome>((resolve) => (settle = resolve));
+  const alternatives: string[] = [];
+  const timers: number[] = [];
   let done = false;
   let stoppedByGame = false;
 
-  const finish = (value) => {
+  const finish = (value: RecognitionOutcome) => {
     if (done) return;
     done = true;
     timers.forEach(clearTimeout);
     setAudioSession('playback'); // iPhone: po nasłuchu dźwięk znów gra także w trybie cichym
     settle(value);
   };
-  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const later = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
 
   if (!Recognition) {
     finish({ status: 'unavailable', reason: 'brak SpeechRecognition w przeglądarce' });
@@ -78,8 +83,8 @@ export function listenOnce({ onListening } = {}) {
     });
   };
 
-  const collected = () => (alternatives.length ? { status: 'heard', alternatives } : { status: 'silence' });
-  const abortAs = (value) => {
+  const collected = (): RecognitionOutcome => (alternatives.length ? { status: 'heard', alternatives } : { status: 'silence' });
+  const abortAs = (value: RecognitionOutcome) => {
     try { rec.abort(); } catch {}
     finish(value);
   };
@@ -109,7 +114,7 @@ export function listenOnce({ onListening } = {}) {
     setAudioSession('auto'); // iPhone: sesja 'playback' nie dopuszcza mikrofonu
     rec.start();
   } catch (err) {
-    finish({ status: 'unavailable', reason: `start(): ${err.message}` });
+    finish({ status: 'unavailable', reason: `start(): ${err instanceof Error ? err.message : String(err)}` });
   }
   // Zabezpieczenie, gdyby przeglądarka nigdy nie zaczęła ani nie skończyła słuchać.
   later(RECOGNITION.neverStartedMs, () => {

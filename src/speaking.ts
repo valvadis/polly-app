@@ -1,6 +1,9 @@
 // Etap lekcji „widzisz, mówisz” na ekranie.
 // Ocena jest łagodna: gra nigdy nie mówi wprost, że dziecko powiedziało źle.
 
+import type { Topic, PictureWord } from './types.js';
+import type { LessonRun } from './lesson.js';
+import type { RecognitionOutcome } from './recognition.js';
 import { SPEAK_PICTURES, PL_CLIPS } from './config.js';
 import { pickSpeakWords } from './questions.js';
 import { isAccepted } from './matching.js';
@@ -10,21 +13,21 @@ import { say, stopSpeaking } from './voice.js';
 import { playSound } from './sounds.js';
 import { setProgress } from './progress.js';
 
-const box = document.getElementById('speaking');
-const picture = document.getElementById('speak-picture');
-const caption = document.getElementById('speak-caption');
-const mic = document.getElementById('mic');
+const box = document.getElementById('speaking')!;
+const picture = document.querySelector<HTMLImageElement>('#speak-picture')!;
+const caption = document.getElementById('speak-caption')!;
+const mic = document.querySelector<HTMLButtonElement>('#mic')!;
 
 // Stan przycisku: 'idle' (można kliknąć), 'listening' (gra słucha), 'busy' (reakcja gry).
-function setMic(state) {
+function setMic(state: 'idle' | 'listening' | 'busy') {
   mic.dataset.state = state;
   mic.disabled = state !== 'idle';
 }
 
-const english = (word) => ({ text: word.en, lang: 'en' });
+const english = (word: PictureWord) => ({ text: word.en, lang: 'en' });
 
 // Zwraca po przejściu wszystkich obrazków albo od razu, gdy mówienie jest niedostępne.
-export async function runSpeaking(topic, run) {
+export async function runSpeaking(topic: Topic, run: LessonRun) {
   const problem = recognitionProblem();
   if (problem) {
     debugLog('Pomijam mówienie:', problem);
@@ -49,7 +52,7 @@ export async function runSpeaking(topic, run) {
         await run.waitUnpaused();
         setMic('idle');
         // Nasłuch startuje w obsłudze kliknięcia mikrofonu.
-        const attempt = await run.waitFor((done) => {
+        const attempt = await run.waitFor<ReturnType<typeof listenOnce>>((done) => {
           mic.onclick = () => {
             if (mic.disabled) return;
             mic.onclick = null;
@@ -62,7 +65,7 @@ export async function runSpeaking(topic, run) {
         run.onPause = () => attempt.stop();
         let outcome;
         try {
-          outcome = await run.waitFor((done) => attempt.result.then(done));
+          outcome = await run.waitFor<RecognitionOutcome>((done) => attempt.result.then(done));
         } finally {
           run.onPause = null;
           if (run.cancelled) attempt.stop();

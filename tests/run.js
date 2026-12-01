@@ -1,8 +1,8 @@
-// Testy czystej logiki gry (narzędzie deweloperskie). Uruchomienie: node tests/run.js
+// Testy czystej logiki gry (narzędzie deweloperskie). Uruchomienie: npm test
 
-import { ListeningRound, pickQuestionWords, pickOptions, pickSpeakWords } from '../js/questions.js';
-import { isAccepted, tokens } from '../js/matching.js';
-import { fileNameFor } from '../js/content.js';
+import { ListeningRound, pickQuestionWords, pickOptions, pickSpeakWords } from '../dist/js/questions.js';
+import { isAccepted, tokens } from '../dist/js/matching.js';
+import { fileNameFor } from '../dist/js/content.js';
 
 const results = [];
 function test(name, fn) {

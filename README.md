@@ -2,10 +2,9 @@
 
 [![HTML](https://img.shields.io/badge/HTML-5-E34F26?logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
 [![CSS](https://img.shields.io/badge/CSS-3-1572B6?logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS)
-[![JavaScript](https://img.shields.io/badge/JavaScript-ES_modules-F7DF1E?logo=javascript&logoColor=222)](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules)
-[![No build step](https://img.shields.io/badge/build-none-brightgreen)](#run-locally)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
-Polly is a small, child-friendly game for practising familiar English vocabulary. Children listen to a word and choose its picture, then practise saying words aloud. It is a static website built with plain HTML, CSS, and JavaScript; there is no framework, build step, account, or database.
+Polly is a small, child-friendly game for practising familiar English vocabulary. Children listen to a word and choose its picture, then practise saying words aloud. The game is a static website written in HTML, CSS, and TypeScript.
 
 ## Features
 
@@ -13,34 +12,32 @@ Polly is a small, child-friendly game for practising familiar English vocabulary
 - English pronunciation through the browser's speech synthesis, with recorded Polish instructions and topic names.
 - Optional speech recognition with gentle retries; speaking is skipped when microphone or speech recognition is unavailable.
 - Responsive mouse and touch controls for desktop and mobile screens.
-- Vocabulary and pictures managed in `content.json` and `images/`; no code changes are needed to add a word.
+- Vocabulary and pictures managed in `public/content.json` and `public/images/`; no code changes are needed to add a word.
 - No scores, accounts, or saved progress.
 
 ## Run locally
 
-You need PHP or Python 3. No dependencies need to be installed.
-
-From the project directory, start a local web server:
+Use Node.js 22 or later with npm to build the game, and PHP or Python 3 to serve it. From the project directory, run the following commands.
 
 ```bash
-php -S localhost:8000
+npm ci
+npm run build
+php -S localhost:8000 -t dist
 ```
 
-Or use Python:
+Open <http://localhost:8000/>. To serve the same build with Python, use `python3 -m http.server 8000 --directory dist`.
 
-```bash
-python3 -m http.server 8000
-```
-
-Open <http://localhost:8000/> in your browser. Do not open `index.html` directly: the game fetches `content.json` and uses browser modules, which require a web server.
+Edit the TypeScript modules in `src/` and the HTML, CSS, vocabulary, and media in `public/`. Run `npm run build` after edits, then refresh your browser. Use `npm run typecheck` to check types and `npm test` to build the site and run the vocabulary tests.
 
 Microphone and speech recognition features require browser support and permission. Microphone access requires HTTPS on a deployed site; localhost is treated as a secure origin by modern browsers. Speech recognition may also require an internet connection, depending on the browser.
 
+For deployment, set the web root to `dist/` or upload its contents, including `.htaccess`, to your static host.
+
 ## Content
 
-Edit `content.json` to add or change topics and words. Add a matching square PNG for each word at `images/<topic-id>/<word>.png`, and a topic icon at `images/<topic-id>/_topic.png`. Word image filenames use lowercase English words, with spaces replaced by hyphens. A topic needs an icon and at least four words with images to appear in the game.
+Edit `public/content.json` to add or change topics and words. Add a matching square PNG for each word at `public/images/<topic-id>/<word>.png`, and a topic icon at `public/images/<topic-id>/_topic.png`. Word image filenames use lowercase English words, with spaces replaced by hyphens. A topic needs an icon and at least four words with images to appear in the game.
 
-See the [game specification (in Polish)](docs/SPEC.md#treści) for `accept` entries and image requirements. Image and audio attributions are listed in [CREDITS.md](CREDITS.md).
+See the [game specification (in Polish)](docs/SPEC.md#treści) for `accept` entries and image requirements. Image and audio attributions are listed in [CREDITS.md](public/CREDITS.md).
 
 ## Browser support
 

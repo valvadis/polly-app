@@ -22,7 +22,7 @@ Nowy obrazek z innego źródła dopisz tutaj z autorem i licencją. Strona jest 
 
 ## Dźwięki
 
-Pliki w `sounds/` (`success.m4a`, `mistake.m4a`, `finish.m4a`) to własne, syntetycznie wygenerowane tony, bez obcych praw, zapisane w formacie AAC. Można je podmienić na inne pliki (M4A, MP3 albo WAV); ścieżki są w `js/sounds.js`.
+Pliki w `sounds/` (`success.m4a`, `mistake.m4a`, `finish.m4a`) to własne, syntetycznie wygenerowane tony, bez obcych praw, zapisane w formacie AAC. Można je podmienić na inne pliki (M4A, MP3 albo WAV); ścieżki ustawia się w pliku źródłowym `src/sounds.ts`.
 
 ## Polskie nagrania
 

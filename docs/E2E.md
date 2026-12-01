@@ -1,6 +1,6 @@
 # Scenariusze E2E w Chrome
 
-Uruchom grę przez serwer z [instrukcji projektu](../AGENTS.md#komendy). Każdy scenariusz zacznij od otwarcia `http://localhost:8000/` w czystej sesji Chrome. Na komputerze ustaw widok 1280×700. Klikaj widoczne przyciski i czekaj na gotowość ekranu, np. na odblokowanie głośnika w pytaniu. Po każdym scenariuszu sprawdź, czy konsola nie zgłosiła błędu i czy Local Storage gry jest pusty.
+Zbuduj stronę poleceniem `npm run build` i udostępnij katalog `dist/` przez serwer z [instrukcji projektu](../AGENTS.md#komendy). Każdy scenariusz zacznij od otwarcia `http://localhost:8000/` w czystej sesji Chrome. Na komputerze ustaw widok 1280×700. Klikaj widoczne przyciski i czekaj na gotowość ekranu, np. na odblokowanie głośnika w pytaniu. Po każdym scenariuszu sprawdź, czy konsola nie zgłosiła błędu i czy Local Storage gry jest pusty.
 
 W automatyzacji użyj Chrome DevTools Protocol (CDP). Przed nawigacją zarejestruj poniższy kod przez `Page.addScriptToEvaluateOnNewDocument`. Zapisuje kolejne słowa przekazane do syntezy i kończy wypowiedź, dzięki czemu test może wybrać obrazek według podpisu. Przed kliknięciem Start poczekaj na `#screen-start[data-state="ready"]`.
 
