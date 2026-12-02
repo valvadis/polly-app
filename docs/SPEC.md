@@ -13,6 +13,7 @@ Game code lives in `src/` and editable assets in `public/`. Asset paths below ar
 ### Game flow and navigation
 
 - The four screens are **Start**, **Topic menu**, **Lesson**, and **End**. Start has one large button. The menu shows a tile with an icon for each topic. A lesson starts with listening and continues with speaking. The End screen gives spoken praise, plays a cheerful sound, and automatically returns to the menu.
+- The topic menu shows the tiles in this order: “Kolory”, “Liczby”, “Owoce i warzywa”, “Zwierzęta”, “Dom”, “Rodzina i ciało”, “Szkoła”, and “Przymiotniki”.
 - The Home button appears on the Lesson and End screens and leads to the topic menu. Leaving a lesson requires confirmation through a picture-only dialog with no text or speech. Leaving discards the lesson. Reloading the page is the only way back to Start.
 - With a mouse, hovering over a tile for 200 ms reads its topic name. Clicking starts the lesson immediately. On a touchscreen, the first tap highlights the tile and reads its name. A second tap on the same tile starts the lesson.
 - There is one difficulty level. The parameters in `src/config.ts` specify ten listening questions with four picture choices each, followed by five speaking pictures.
@@ -40,10 +41,16 @@ Game code lives in `src/` and editable assets in `public/`. Asset paths below ar
 
 ### Content
 
-- All vocabulary and pictures live in `content.json` and `images/`. To add a word, add its entry and a matching PNG. For example, the Polish topic name “Owoce” means “Fruit”.
+- The “Owoce i warzywa” (“Fruit and Vegetables”) topic draws from one shared list of fruit and vegetables, including `blueberries`, `pear`, `kiwi`, `peach`, `beans`, and `pumpkin`. Its tile shows an apple and a carrot.
+- The “Zwierzęta” (“Animals”) topic includes `donkey`, `panda`, `chicken` (illustrated with a chick), `elephant`, `giraffe`, and `monkey`.
+- The “Dom” (“House”) topic includes `house`, `clock`, `mirror`, and `bed`. The `bedroom`, `bathroom`, `living room`, `kitchen`, and `dining room` pictures show whole rooms in matching isometric cutaway views. The `bed` picture shows the furniture on its own.
+- The “Przymiotniki” (“Adjectives”) topic includes the pairs `big` and `small`, `hard` and `soft`, `fast` and `slow`, `clean` and `dirty`, `long` and `short`, and `open` and `closed`. A stone illustrates `hard`, a sponge illustrates `soft`, a speeding red car illustrates `fast`, and a snail illustrates `slow`. The last three pairs use matching illustrations of a shirt, ribbon, or box, respectively.
+- The “Rodzina i ciało” (“Family and Body”) topic draws from one shared list of family words, including `baby`, and body parts, including `hand`, `leg`, `arm`, `shoulder`, `head`, `hair`, `eyes`, `ears`, `belly`, `nose`, `mouth`, `teeth`, `foot`, `toes`, and `knee`.
+- The “Szkoła” (“School”) topic includes `school`, `lesson`, `teacher`, `pupil`, `register` (the class attendance record), `book`, `pencil`, `ruler`, `crayon`, `pencil case`, `eraser`, `backpack`, `bicycle`, and `car`. The `teacher` picture shows a teacher holding a book, and the `lesson` picture shows a chalkboard on its own.
+- All vocabulary and pictures live in `content.json` and `images/`. To add a word, add its entry and a matching PNG.
 
   ```json
-  { "id": "fruits", "name_pl": "Owoce", "words": [ { "en": "pear", "accept": ["pair"] } ] }
+  { "id": "fruits-and-vegetables", "name_pl": "Owoce i warzywa", "words": [ { "en": "pear", "accept": ["pair"] } ] }
   ```
 
 - `accept` lists extra transcriptions that count as correct. Typical entries are homophones or digits returned by recognition, such as “pair”, “for”, and “4”.

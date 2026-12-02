@@ -40,6 +40,9 @@ public/style.css                  layout and sizing without scrolling. Desktop v
 public/content.json               single source for topics, words, and accept entries
 public/images/<topic-id>/_topic.png   topic icon in the menu
 public/images/<topic-id>/<word>.png   word picture
+public/images/fruits-and-vegetables/   shared fruit and vegetable pictures
+public/images/human/                  family and body part pictures
+public/images/school/                 school topic pictures
 public/CREDITS.md                 image and sound effect sources and licenses
 public/.htaccess                  tells Apache to have browsers revalidate HTML, JS, CSS, and JSON so they pick up a new release
 src/config.ts                     lesson parameters, voice settings for both languages, delays, and Polish prompts (PL_TEXTS)
