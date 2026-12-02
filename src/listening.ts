@@ -2,7 +2,7 @@
 
 import type { Topic, PictureWord } from './types.js';
 import type { LessonRun } from './lesson.js';
-import { LISTEN_OPTIONS, LISTEN_QUESTIONS, ANSWER_ARM_DELAY_MS, PL_CLIPS } from './config.js';
+import { LISTEN_OPTIONS, LISTEN_QUESTIONS, ANSWER_ARM_DELAY_MS, PL_TEXTS } from './config.js';
 import { ListeningRound } from './questions.js';
 import { say, stopSpeaking } from './voice.js';
 import { playSound } from './sounds.js';
@@ -21,11 +21,9 @@ function setLocked(value: boolean) {
   speaker.disabled = value;
 }
 
-const english = (word: PictureWord) => ({ text: word.en, lang: 'en' });
-
 // Głośnik powtarza słowo bez limitu; nowa wypowiedź przerywa poprzednią, więc nic się nie kolejkuje.
 speaker.addEventListener('click', () => {
-  if (!locked && currentWord) say([english(currentWord)]);
+  if (!locked && currentWord) say([{ text: currentWord.en, lang: 'en' }]);
 });
 
 function renderOptions(options: PictureWord[]) {
@@ -59,15 +57,16 @@ export async function runListening(topic: Topic, run: LessonRun) {
       const question = round.next();
       showProgress();
       const word = question.word;
+      const pronunciation = { text: word.en, lang: 'en' } as const;
       currentWord = word;
       setLocked(true);
       const buttons = renderOptions(question.options);
       const correctButton = buttons[question.options.indexOf(word)];
 
       // Polskie polecenie tylko przed pierwszym pytaniem; potem od razu angielskie słowo.
-      say(first ? [{ clip: PL_CLIPS.listenIntro }, english(word)] : [english(word)]);
+      say(first ? [{ text: PL_TEXTS.listenIntro, lang: 'pl' }, pronunciation] : [pronunciation]);
       first = false;
-      run.onResume = () => say([english(word)]);
+      run.onResume = () => say([pronunciation]);
 
       // Krótka chwila przed odblokowaniem, żeby rozpędzone kliknięcie nie trafiło w nowe pytanie.
       await run.wait(ANSWER_ARM_DELAY_MS);
@@ -75,7 +74,7 @@ export async function runListening(topic: Topic, run: LessonRun) {
       // Dziecko klika do skutku: po złej odpowiedzi gra powtarza słowo i czeka dalej.
       for (;;) {
         setLocked(false);
-        run.onResume = () => say([english(word)]);
+        run.onResume = () => say([pronunciation]);
         const chosen = await run.waitFor<HTMLButtonElement>((done) => {
           for (const b of buttons) b.onclick = () => !locked && done(b);
         });
@@ -94,7 +93,7 @@ export async function runListening(topic: Topic, run: LessonRun) {
           break;
         }
         await run.step(() => playSound('mistake'));
-        await run.step(() => say([english(word)]));
+        await run.step(() => say([pronunciation]));
       }
     }
   } finally {

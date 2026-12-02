@@ -24,12 +24,4 @@ Nowy obrazek z innego źródła dopisz tutaj z autorem i licencją. Strona jest 
 
 Pliki w `sounds/` (`success.m4a`, `mistake.m4a`, `finish.m4a`) to własne, syntetycznie wygenerowane tony, bez obcych praw, zapisane w formacie AAC. Można je podmienić na inne pliki (M4A, MP3 albo WAV); ścieżki ustawia się w pliku źródłowym `src/sounds.ts`.
 
-## Polskie nagrania
-
-Pliki w `sounds/pl/` (polecenia, prośba o powtórzenie, pochwały, nazwy tematów) są wygenerowane skryptem `tools/record-polish.sh` otwartą syntezą mowy **Piper** (https://github.com/OHF-Voice/piper1-gpl), polskim głosem „gosia” (`pl_PL-gosia-medium`, https://huggingface.co/rhasspy/piper-voices).
-
-- Dane głosu „gosia”: CC0 (https://github.com/OHF-Voice/voice-datasets).
-- Model bazowy, z którego głos był douczony: angielski „hifi_tts_92” z zestawu Hi-Fi TTS (CC BY 4.0; lektorka: Cori Samuel).
-- Licencja programu Piper (GPL-3.0) dotyczy samego programu, nie wygenerowanych nagrań.
-
-Nagrania można też zastąpić własnymi (np. głosem rodzica) pod tymi samymi nazwami plików; gra nie wymaga wtedy zmian w kodzie.
+Polskie komunikaty i angielskie słowa czyta syntezator mowy przeglądarki.

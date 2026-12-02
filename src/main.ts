@@ -1,9 +1,9 @@
 // Rozruch gry, ekran Start, menu tematów i przełączanie ekranów.
 
 import type { ScreenName, Topic } from './types.js';
-import { HOVER_SPEAK_DELAY_MS, PL_CLIPS, topicNameClip } from './config.js';
+import { HOVER_SPEAK_DELAY_MS } from './config.js';
 import { loadContent, validateTopics, preloadTopic, ContentError, ValidationError } from './content.js';
-import { initVoices, say, stopSpeaking, preloadClips, unlockSpeech } from './voice.js';
+import { initVoices, say, stopSpeaking, unlockSpeech } from './voice.js';
 import { unlockAudio } from './audio.js';
 import { initLesson, startLesson, requestExit, leaveLesson } from './lesson.js';
 
@@ -36,8 +36,8 @@ function show(name: ScreenName) {
 // --- Komunikaty dla rodzica -------------------------------------------------
 
 const VOICE_HELP =
-  'Doinstaluj angielski głos w ustawieniach systemu (macOS: Ustawienia systemowe → Dostępność → ' +
-  'Treść mówiona → Głos systemowy → Zarządzaj głosami; telefon: ustawienia zamiany tekstu na mowę). ' +
+  'Doinstaluj brakujące głosy w ustawieniach systemu. Na Macu otwórz Dostępność → Treść mówiona → ' +
+  'Głos systemowy → Zarządzaj głosami. Na telefonie otwórz ustawienia zamiany tekstu na mowę. ' +
   'Potem odśwież stronę.';
 
 function addParentMessages(messages: string[]) {
@@ -76,13 +76,14 @@ function renderMenu() {
       caption.textContent = topic.namePl;
 
       tile.append(img, caption);
+      const speakName = () => say([{ text: topic.namePl, lang: 'pl' }]);
 
       // Myszka: nazwa tematu po najechaniu kursorem, kliknięcie zaczyna lekcję.
       let timer: number | undefined;
       tile.addEventListener('pointerenter', (event) => {
         if (event.pointerType !== 'mouse') return;
         preloadTopic(topic); // obrazki tematu pobierają się, zanim dziecko kliknie
-        timer = setTimeout(() => say([{ clip: topicNameClip(topic.id) }]), HOVER_SPEAK_DELAY_MS);
+        timer = setTimeout(speakName, HOVER_SPEAK_DELAY_MS);
       });
       tile.addEventListener('pointerleave', () => clearTimeout(timer));
 
@@ -92,7 +93,7 @@ function renderMenu() {
         if (lastPointerType !== 'mouse' && selectedTile !== tile) {
           selectTile(tile);
           preloadTopic(topic);
-          say([{ clip: topicNameClip(topic.id) }]);
+          speakName();
           return;
         }
         startLesson(topic);
@@ -179,8 +180,6 @@ startButton.addEventListener('click', () => {
 // a menu pojawia się po kliknięciu Start, gdy sprawdzanie się skończy.
 async function boot() {
   const messages = [];
-  // Polskie nagrania są małe; wczytujemy je od razu, żeby zabrzmiały bez opóźnienia.
-  preloadClips([PL_CLIPS.listenIntro, PL_CLIPS.speakIntro, PL_CLIPS.tryAgain, ...PL_CLIPS.praises]);
   const content = loadContent();
   content.then(validateTopics).then(onTopicsReady, onTopicsFailed);
 
@@ -193,10 +192,12 @@ async function boot() {
   }
 
   if (voicesResult.status === 'fulfilled') {
-    if (!window.speechSynthesis) {
+    const missing = voicesResult.value;
+    if (missing === null) {
       messages.push('Ta przeglądarka nie obsługuje syntezy mowy. Użyj Chrome.');
-    } else if (!voicesResult.value) {
-      messages.push(`Brak angielskiego głosu w systemie. ${VOICE_HELP}`);
+    } else if (missing.length) {
+      const names = missing.map((lang) => lang === 'pl' ? 'polskiego' : 'angielskiego');
+      messages.push(`Brak głosu ${names.join(' i ')} w systemie. ${VOICE_HELP}`);
     }
   } else {
     messages.push(`Błąd syntezy mowy: ${voicesResult.reason}`);
@@ -213,7 +214,6 @@ async function boot() {
 
 function onTopicsReady(validTopics: Topic[]) {
   topics = validTopics;
-  preloadClips(topics.map((topic) => topicNameClip(topic.id)));
   renderMenu();
   topicsReady = true;
   if (menuRequested && parentMessages.length === 0) show('menu');

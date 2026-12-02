@@ -2,7 +2,7 @@
 // Wyjście domkiem: potwierdzenie obrazkowe, lekcja wstrzymana; „wyjdź” przerywa wszystko naraz.
 
 import type { ScreenName, Topic } from './types.js';
-import { PL_CLIPS, TOPIC_PRELOAD_WAIT_MS } from './config.js';
+import { PL_TEXTS, TOPIC_PRELOAD_WAIT_MS } from './config.js';
 import { say, stopSpeaking } from './voice.js';
 import { playSound, stopSounds } from './sounds.js';
 import { runListening } from './listening.js';
@@ -128,10 +128,10 @@ export async function startLesson(topic: Topic) {
 async function runEnd(current: LessonRun) {
   hideProgress();
   show('end');
-  const options = PL_CLIPS.praises.filter((p) => p !== lastPraise);
+  const options = PL_TEXTS.praises.filter((p) => p !== lastPraise);
   const praise = options[Math.floor(Math.random() * options.length)];
   lastPraise = praise;
-  await current.step(() => say([{ clip: praise }]));
+  await current.step(() => say([{ text: praise, lang: 'pl' }]));
   await current.step(() => playSound('finish'));
   await current.wait(800);
 }

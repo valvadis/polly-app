@@ -43,12 +43,13 @@ Kod gry znajduje się w `src/`, a edytowalne zasoby w `public/`. Poniższe ście
 - `accept`: dodatkowe zapisy uznawane w mówieniu, głównie homofony i cyfry („pair”, „for”, „4”), które rozpoznawanie zwraca zamiast oczekiwanego słowa.
 - Obrazki: `images/<id tematu>/<słowo>.png` (małe litery, spacje → myślniki), ikona tematu `images/<id tematu>/_topic.png`; kwadratowe, przezroczyste tło.
 - Walidacja: słowo bez obrazka jest pomijane; temat bez ikony albo z mniej niż 4 słowami z obrazkami nie pojawia się w menu.
-- Nazwa tematu jest odtwarzana z nagrania `sounds/pl/topics/<id tematu>.m4a`; nowy temat wymaga nagrania (`tools/record-polish.sh`).
+- Przeglądarka czyta nazwę tematu po polsku z pola `name_pl` w `content.json`.
 
 ### Dźwięk
-- Angielskie słowa: synteza mowy przeglądarki, głos brytyjski, tempo 0,85. Brak angielskiego głosu → czytelny komunikat dla rodzica na ekranie Start zamiast ciszy.
-- Polskie komunikaty (2 polecenia, prośba o powtórzenie, 5 losowanych pochwał, nazwy tematów) to nagrania w `sounds/pl/`; gra nie potrzebuje polskiego głosu.
-- Nowa wypowiedź przerywa poprzednią (także nagranie); szybkie klikanie nie układa kolejki.
+- Przeglądarka wymawia angielskie słowa w tempie 0,85. Preferowany jest głos brytyjski.
+- Dwa polecenia, prośbę o powtórzenie, pięć losowanych pochwał i nazwy tematów czyta polski głos przeglądarki w naturalnym tempie (1,0).
+- Gdy na liście głosów brakuje polskiego lub angielskiego, ekran Start wskazuje rodzicowi brakujący język. Przy pustej liście gra uruchamia się i przekazuje przeglądarce język każdej wypowiedzi.
+- Nowa wypowiedź przerywa cały poprzedni komunikat, także gdy po polskim poleceniu miało paść angielskie słowo.
 - Efekty (sukces, pomyłka, koniec lekcji) to osobne pliki audio, niezależne od mowy. Pochwała raz na lekcję, na ekranie końca: pochwała, dźwięk, powrót do menu.
 
 ### Interfejs
@@ -62,7 +63,7 @@ Kod gry znajduje się w `src/`, a edytowalne zasoby w `public/`. Poniższe ście
 
 ### Technikalia
 - Hosting statyczny z HTTPS (bez niego Chrome nie da mikrofonu). Aktualizacja treści = edycja pliku w `public/`, ponowne zbudowanie i wgranie strony.
-- `content.json` pobierany przy starcie z pominięciem pamięci podręcznej. Start pojawia się po wczytaniu treści i głosu; obrazki są sprawdzane w tle, a kliknięcie Start przed końcem sprawdzania pokazuje spinner. Błąd treści, brak głosu albo brak tematów do gry → komunikat dla rodzica.
+- `content.json` jest pobierany przy starcie z pominięciem pamięci podręcznej. Start pojawia się po wczytaniu treści i sprawdzeniu głosów. Obrazki są sprawdzane w tle, a kliknięcie Start przed końcem sprawdzania pokazuje spinner. Błąd treści, brak głosu albo brak tematów do gry → komunikat dla rodzica.
 - Gra niczego nie zapisuje w przeglądarce (Local Storage pusty): brak postępów, wyników, historii i ustawień.
 - Rozpoznawanie mowy: Web Speech API, angielski, kilka wariantów wyniku. Chrome wysyła dźwięk do chmury, więc bez internetu mówienie odpada. Sama gra niczego nie nagrywa ani nie przechowuje.
 - Strona jest publiczna: żadnych zdjęć ani imion dzieci; obrazki i dźwięki tylko własne albo na licencji pozwalającej publikować (`CREDITS.md`).

@@ -1,4 +1,4 @@
-// Odtwarzanie plików dźwiękowych (efekty i polskie nagrania) przez Web Audio API.
+// Odtwarzanie efektów dźwiękowych przez Web Audio API.
 // Jeden AudioContext odblokowany dotknięciem Start pozwala potem grać każdy dźwięk,
 // także na iPhonie, gdzie zwykłe elementy <audio> trzeba by odblokowywać pojedynczo.
 

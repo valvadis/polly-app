@@ -1,10 +1,10 @@
 // Etap lekcji „widzisz, mówisz” na ekranie.
 // Ocena jest łagodna: gra nigdy nie mówi wprost, że dziecko powiedziało źle.
 
-import type { Topic, PictureWord } from './types.js';
+import type { Topic } from './types.js';
 import type { LessonRun } from './lesson.js';
 import type { RecognitionOutcome } from './recognition.js';
-import { SPEAK_PICTURES, PL_CLIPS } from './config.js';
+import { SPEAK_PICTURES, PL_TEXTS } from './config.js';
 import { pickSpeakWords } from './questions.js';
 import { isAccepted } from './matching.js';
 import { listenOnce, recognitionProblem } from './recognition.js';
@@ -24,8 +24,6 @@ function setMic(state: 'idle' | 'listening' | 'busy') {
   mic.disabled = state !== 'idle';
 }
 
-const english = (word: PictureWord) => ({ text: word.en, lang: 'en' });
-
 // Zwraca po przejściu wszystkich obrazków albo od razu, gdy mówienie jest niedostępne.
 export async function runSpeaking(topic: Topic, run: LessonRun) {
   const problem = recognitionProblem();
@@ -38,6 +36,7 @@ export async function runSpeaking(topic: Topic, run: LessonRun) {
   setMic('busy');
   try {
     for (const [index, word] of words.entries()) {
+      const pronunciation = { text: word.en, lang: 'en' } as const;
       picture.src = word.image;
       // Napis z nazwą pojawia się dopiero po dobrej odpowiedzi albo po drugiej nieudanej próbie.
       caption.textContent = word.en;
@@ -46,7 +45,7 @@ export async function runSpeaking(topic: Topic, run: LessonRun) {
       let failures = 0;
 
       // Polskie polecenie tylko przy pierwszym obrazku.
-      if (index === 0) say([{ clip: PL_CLIPS.speakIntro }]);
+      if (index === 0) say([{ text: PL_TEXTS.speakIntro, lang: 'pl' }]);
 
       for (;;) {
         await run.waitUnpaused();
@@ -81,7 +80,7 @@ export async function runSpeaking(topic: Topic, run: LessonRun) {
           caption.classList.add('shown'); // napis po dobrej odpowiedzi
           setProgress(index + 1, words.length);
           await run.step(() => playSound('success'));
-          await run.step(() => say([english(word)]));
+          await run.step(() => say([pronunciation]));
           await run.wait(400);
           break;
         }
@@ -89,13 +88,13 @@ export async function runSpeaking(topic: Topic, run: LessonRun) {
         await run.step(() => playSound('mistake'));
         if (failures < 2) {
           // Neutralna prośba o powtórzenie.
-          await run.step(() => say([{ clip: PL_CLIPS.tryAgain }]));
+          await run.step(() => say([{ text: PL_TEXTS.tryAgain, lang: 'pl' }]));
           continue;
         }
         // Druga nieudana próba: napis, wzorcowa wymowa i dalej.
         caption.classList.add('shown');
         setProgress(index + 1, words.length);
-        await run.step(() => say([english(word)]));
+        await run.step(() => say([pronunciation]));
         await run.wait(600);
         break;
       }

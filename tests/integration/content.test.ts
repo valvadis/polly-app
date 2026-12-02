@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { CONTENT_URL, IMAGES_DIR, LISTEN_OPTIONS, PL_CLIPS, topicNameClip } from '../../src/config.js';
+import { CONTENT_URL, IMAGES_DIR, LISTEN_OPTIONS } from '../../src/config.js';
 import { fileNameFor } from '../../src/content.js';
 import { pickOptions } from '../../src/questions.js';
 import type { Word } from '../../src/types.js';
 
-async function readTopics(): Promise<{ id: string; words: Word[] }[]> {
+async function readTopics(): Promise<{ id: string; name_pl: string; words: Word[] }[]> {
   const content = JSON.parse(await readFile(join('dist', CONTENT_URL), 'utf8'));
   assert.ok(Array.isArray(content.topics) && content.topics.length > 0, 'W wydaniu brakuje tematów');
   return content.topics;
@@ -31,16 +31,8 @@ test('każde słowo z wydania daje pytanie z czterema różnymi obrazkami', asyn
   }
 });
 
-test('nagrania polskich poleceń, pochwał i nazw tematów są w wydaniu', async () => {
-  const topics = await readTopics();
-  const clips = [
-    PL_CLIPS.listenIntro, PL_CLIPS.speakIntro, PL_CLIPS.tryAgain,
-    ...PL_CLIPS.praises,
-    ...topics.map(topic => topicNameClip(topic.id)),
-  ];
-  for (const clip of clips) {
-    const file = join('dist', decodeURIComponent(clip));
-    const info = await stat(file);
-    assert.ok(info.isFile() && info.size > 0, `Brak nagrania w ${file}`);
+test('każdy temat w wydaniu ma nazwę do przeczytania po polsku', async () => {
+  for (const topic of await readTopics()) {
+    assert.match(topic.name_pl, /\S/, `Brak polskiej nazwy tematu ${topic.id}`);
   }
 });
