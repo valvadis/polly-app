@@ -1,4 +1,4 @@
-// Etap lekcji „słyszysz, klikasz” na ekranie.
+// Listening practice. The child hears a word and chooses its picture.
 
 import type { Topic, PictureWord } from './types.js';
 import type { LessonRun } from './lesson.js';
@@ -21,7 +21,7 @@ function setLocked(value: boolean) {
   speaker.disabled = value;
 }
 
-// Głośnik powtarza słowo bez limitu; nowa wypowiedź przerywa poprzednią, więc nic się nie kolejkuje.
+// The speaker repeats the word as often as needed. Each click interrupts the previous utterance.
 speaker.addEventListener('click', () => {
   if (!locked && currentWord) say([{ text: currentWord.en, lang: 'en' }]);
 });
@@ -63,15 +63,15 @@ export async function runListening(topic: Topic, run: LessonRun) {
       const buttons = renderOptions(question.options);
       const correctButton = buttons[question.options.indexOf(word)];
 
-      // Polskie polecenie tylko przed pierwszym pytaniem; potem od razu angielskie słowo.
+      // Give the Polish instruction on the first question, then say just the English word on later questions.
       say(first ? [{ text: PL_TEXTS.listenIntro, lang: 'pl' }, pronunciation] : [pronunciation]);
       first = false;
       run.onResume = () => say([pronunciation]);
 
-      // Krótka chwila przed odblokowaniem, żeby rozpędzone kliknięcie nie trafiło w nowe pytanie.
+      // Delay enabling the next question so a second quick click cannot answer it.
       await run.wait(ANSWER_ARM_DELAY_MS);
 
-      // Dziecko klika do skutku: po złej odpowiedzi gra powtarza słowo i czeka dalej.
+      // After a mistake, repeat the word and wait for the child to choose again.
       for (;;) {
         setLocked(false);
         run.onResume = () => say([pronunciation]);
@@ -79,7 +79,7 @@ export async function runListening(topic: Topic, run: LessonRun) {
           for (const b of buttons) b.onclick = () => !locked && done(b);
         });
 
-        // Blokada do końca reakcji gry.
+        // Keep the answers locked until feedback finishes.
         setLocked(true);
         run.onResume = null;
         stopSpeaking();

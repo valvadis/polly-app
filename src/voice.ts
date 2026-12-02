@@ -1,4 +1,4 @@
-// Synteza polskich komunikatów i angielskich słów. Nowy komunikat przerywa poprzedni w całości.
+// Synthesize Polish prompts and English words. A new message interrupts the whole previous one.
 
 import { VOICES, VOICES_WAIT_MS } from './config.js';
 import { IS_IOS } from './audio.js';
@@ -10,12 +10,10 @@ type Language = keyof typeof VOICES;
 const languages = ['pl', 'en'] as const;
 const chosen: Record<Language, SpeechSynthesisVoice | null> = { pl: null, en: null };
 
-// Numer bieżącej wypowiedzi. Każda nowa wypowiedź go zwiększa,
-// więc starsze (przerwane) wiedzą, że mają się zakończyć.
+// Each new message advances this counter so interrupted messages can discard their remaining words.
 let current = 0;
 
-// Chrome potrafi odśmiecić wypowiedź w trakcie i zgubić jej zdarzenie końca,
-// dlatego trzymamy referencje do czasu zakończenia.
+// Chrome can collect an utterance during playback and lose its end event. Keep a reference until it finishes.
 const alive = new Set<SpeechSynthesisUtterance>();
 
 if (synth) {
@@ -23,9 +21,8 @@ if (synth) {
   window.addEventListener('pagehide', stopSpeaking);
 }
 
-// Lista głosów przychodzi asynchronicznie i porcjami: Chrome najpierw podaje
-// głosy sieciowe, a systemowe dokłada później (warianty Enhanced bywają w osobnej porcji).
-// Czekamy na oba języki i ustabilizowanie się listy, najdalej do VOICES_WAIT_MS.
+// Chrome supplies voices in batches. Network voices can arrive before local voices, with Enhanced voices
+// in a later batch. Wait for both languages and a stable list, up to VOICES_WAIT_MS.
 function waitForVoiceList(): Promise<SpeechSynthesisVoice[]> {
   return new Promise((resolve) => {
     const deadline = Date.now() + VOICES_WAIT_MS;
@@ -52,30 +49,29 @@ function waitForVoiceList(): Promise<SpeechSynthesisVoice[]> {
   });
 }
 
-// Pusta lista z przeglądarki (np. na Androidzie) pozwala zdać się na język wypowiedzi.
+// An empty list (for example, on Android) lets the system choose a voice from the utterance language.
 export async function initVoices(): Promise<Language[] | null> {
   if (!synth) return null;
   const choose = (list: SpeechSynthesisVoice[]) => {
     chosen.en = pickVoice(list, VOICES.en);
     chosen.pl = pickVoice(list, VOICES.pl);
-    const fallback = list.length ? '(brak)' : '(domyślny systemowy)';
-    debugLog('Głos polski:', chosen.pl?.name ?? fallback, '| głos angielski:', chosen.en?.name ?? fallback);
+    const fallback = list.length ? '(unavailable)' : '(system default)';
+    debugLog('Polish voice:', chosen.pl?.name ?? fallback, '| English voice:', chosen.en?.name ?? fallback);
   };
   const first = await waitForVoiceList();
   choose(first);
-  // Gdy Chrome dołoży głosy później (np. wariant Enhanced), wybieramy jeszcze raz.
+  // Refresh the selection if Chrome supplies more voices, such as an Enhanced variant.
   synth.addEventListener('voiceschanged', () => choose(synth.getVoices()));
   return first.length ? languages.filter((lang) => !chosen[lang]) : [];
 }
 
 // --- iPhone (WebKit) --------------------------------------------------------------
 
-// Na iPhonie (każda przeglądarka to tam WebKit) synteza mowy ruszy później tylko wtedy,
-// gdy pierwsza wypowiedź padła w geście użytkownika. W Chrome na komputerze i Androidzie
-// tego nie robimy: natychmiastowe przerwanie takiej wypowiedzi potrafiło zawiesić syntezę.
+// On iPhone, WebKit needs the first utterance to start during a user gesture. Skip this step in Chrome
+// on desktop and Android because immediately cancelling the silent utterance can stall synthesis.
 let unlocking: Promise<void> | null = null;
 
-// Wywołać w obsłudze dotknięcia/kliknięcia Start.
+// Call from the Start tap or click handler.
 export function unlockSpeech() {
   if (!IS_IOS || !synth || unlocking) return;
   const u = new SpeechSynthesisUtterance(' ');
@@ -95,9 +91,8 @@ export function unlockSpeech() {
   synth.speak(u);
 }
 
-// Przerywa bieżącą wypowiedź.
-// Chrome potrafi zawiesić syntezę, gdy cancel() trafia w wypowiedź tuż po jej rozpoczęciu,
-// więc nie wołamy cancel(), kiedy nic nie jest mówione ani nie czeka w kolejce.
+// Interrupt the current message. Only cancel speech when it is active or pending. An unnecessary
+// cancel() just as an utterance starts can stall Chrome's synthesizer.
 export function stopSpeaking() {
   current += 1;
   if (synth && !unlocking && (synth.speaking || synth.pending)) synth.cancel();
@@ -114,7 +109,7 @@ function speakOne({ text, lang }: SpeechPart, id: number): Promise<void> {
     u.rate = settings.rate;
     alive.add(u);
 
-    // Zdarzenie końca nie zawsze przychodzi, więc zegar awaryjny kończy czekanie.
+    // Some browsers miss the end event. Bound the wait with a timer.
     const fallback = setTimeout(finish, 3000 + text.length * 200);
     const poll = setInterval(() => { if (id !== current) finish(); }, 100);
     function finish() {
@@ -125,9 +120,9 @@ function speakOne({ text, lang }: SpeechPart, id: number): Promise<void> {
     }
     u.onend = finish;
     u.onerror = (event) => {
-      // „interrupted” i „canceled” to zwykłe przerwanie przez nową wypowiedź; resztę zgłaszamy w konsoli.
+      // A new message can interrupt or cancel the previous one. Report other errors.
       if (event.error !== 'interrupted' && event.error !== 'canceled') {
-        console.warn(`Synteza mowy nie zadziałała (${event.error}) dla: "${text}", głos: ${u.voice?.name || 'domyślny'}`);
+        console.warn(`Speech synthesis failed (${event.error}) for "${text}" with voice ${u.voice?.name || '(system default)'}.`);
       }
       finish();
     };
@@ -135,12 +130,11 @@ function speakOne({ text, lang }: SpeechPart, id: number): Promise<void> {
   });
 }
 
-// Każda część komunikatu jest czytana we wskazanym języku.
-// Zwraca true, jeśli komunikat zabrzmiał do końca, a false, jeśli go przerwano.
+// Read each part in its specified language. Return true when the whole message finishes or false if interrupted.
 export async function say(parts: SpeechPart[]) {
   stopSpeaking();
   const id = current;
-  // Podczas odblokowywania iPhone'a kolejne dotknięcia mogą już zmienić wybrany temat.
+  // While speech unlocks on iPhone, another tap may select a different topic.
   if (unlocking) await unlocking;
   for (const part of parts) {
     if (id !== current) return false;

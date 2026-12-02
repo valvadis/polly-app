@@ -1,5 +1,4 @@
-// Czysta logika etapu słuchania: bez DOM i bez API przeglądarki.
-// Losowość podawana z zewnątrz (rng), żeby dało się ją testować.
+// Choose lesson words without using the DOM or browser APIs. Tests can pass a seeded rng.
 
 import type { Word } from './types.js';
 const same = (a: Word | undefined, b: Word | undefined) => a !== undefined && b !== undefined && a.en === b.en;
@@ -13,9 +12,8 @@ export function shuffle<T>(items: readonly T[], rng = Math.random) {
   return result;
 }
 
-// Słowa do kolejnych pytań. Przy co najmniej `count` słowach: losowe, bez powtórzeń.
-// Przy mniejszej liczbie: kolejne przetasowane komplety wszystkich słów,
-// bez tego samego słowa dwa razy z rzędu (także na styku kompletów).
+// Draw without replacement when the topic has at least count words. For smaller topics, shuffle
+// all the words again for each pass and avoid adjacent repeats, including across passes.
 export function pickQuestionWords<T extends Word>(words: readonly T[], count: number, rng = Math.random) {
   if (words.length >= count) return shuffle(words, rng).slice(0, count);
   const result: T[] = [];
@@ -29,14 +27,13 @@ export function pickQuestionWords<T extends Word>(words: readonly T[], count: nu
   return result.slice(0, count);
 }
 
-// Obrazki do wyboru: poprawne słowo i (count - 1) innych słów z tematu, w losowej kolejności.
+// Shuffle the correct word with count - 1 other words from the same topic.
 export function pickOptions<T extends Word>(word: T, words: readonly T[], count: number, rng = Math.random) {
   const others = shuffle(words.filter((w) => !same(w, word)), rng).slice(0, count - 1);
   return shuffle([word, ...others], rng);
 }
 
-// Obrazki do nazwania w etapie mówienia: różne słowa z całego tematu,
-// `count` albo tyle, ile temat ma słów, jeśli ma ich mniej.
+// Choose distinct words for speaking practice, up to count or the number of words in the topic.
 export function pickSpeakWords<T>(words: readonly T[], count: number, rng = Math.random) {
   return shuffle(words, rng).slice(0, count);
 }
@@ -47,8 +44,7 @@ interface ListeningOptions {
   rng?: () => number;
 }
 
-// Przebieg etapu słuchania: zawsze `questions` pytań. Zła odpowiedź niczego nie dokłada,
-// bo dziecko klika do skutku w tym samym pytaniu.
+// A listening stage has a fixed number of questions. After a mistake the child tries the same question again.
 export class ListeningRound<T extends Word> {
   readonly total: number;
   private readonly queue: T[];
@@ -68,7 +64,7 @@ export class ListeningRound<T extends Word> {
 
   next() {
     const word = this.queue.shift();
-    if (!word) throw new Error('Brak kolejnego pytania.');
+    if (!word) throw new Error('No more questions in this round.');
     return { word, options: pickOptions(word, this.words, this.optionCount, this.rng) };
   }
 }

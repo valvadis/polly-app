@@ -5,7 +5,7 @@ export default defineConfig({
   input: 'src/main.ts',
   build: {
     target: 'es2020',
-    // index.html w public/ ładuje moduły spod stałych adresów js/*.js.
+    // public/index.html loads the compiled modules from stable js/*.js paths.
     rolldownOptions: {
       preserveEntrySignatures: 'strict',
       output: {

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import ts from 'typescript';
 
-test('losowanie pytań i dopasowanie wypowiedzi działają bez API przeglądarki', () => {
-  // Kompilator sprawdza również zależności importowane przez oba moduły.
+test('question selection and speech matching compile without browser APIs', () => {
+  // The compiler also checks dependencies imported by either module.
   const options: ts.CompilerOptions = {
     target: ts.ScriptTarget.ES2020,
     module: ts.ModuleKind.NodeNext,

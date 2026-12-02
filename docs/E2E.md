@@ -1,8 +1,8 @@
-# Scenariusze E2E w Chrome
+# End-to-end scenarios in Chrome
 
-Uruchom `npm start` w katalogu projektu. Polecenie zbuduje stronę i uruchomi lokalny serwer. Każdy scenariusz zacznij od otwarcia `http://localhost:8000/` w czystej sesji Chrome. Na komputerze ustaw widok 1280×700. Klikaj widoczne przyciski i czekaj na gotowość ekranu, np. na odblokowanie głośnika w pytaniu. Po każdym scenariuszu sprawdź, czy konsola nie zgłosiła błędu i czy Local Storage gry jest pusty.
+Run `npm start` from the project directory to build the site and start the local server. Begin each scenario in a fresh Chrome session at <http://localhost:8000/>. On desktop, set the viewport to 1280×700. Click visible controls and wait until they are ready, for example until the speaker button becomes enabled for a question. After each scenario, check the console for errors and confirm that the game's Local Storage is empty.
 
-W automatyzacji użyj Chrome DevTools Protocol (CDP). Przed nawigacją zarejestruj poniższy kod przez `Page.addScriptToEvaluateOnNewDocument`. Pusta lista głosów pozwala sprawdzić, jaki język gra nadała każdej wypowiedzi. Obrazek wybieraj według ostatniej wypowiedzi z językiem `en-GB`. Przed kliknięciem Start poczekaj na `#screen-start[data-state="ready"]`.
+For automation, use the Chrome DevTools Protocol (CDP). Before navigating, register the code below with `Page.addScriptToEvaluateOnNewDocument`. The empty voice list lets the test observe the language the game assigns to each utterance. To find the correct answer picture, use the most recent `en-GB` utterance. When a scenario calls for clicking Start, wait for `#screen-start[data-state="ready"]` first.
 
 ```js
 window.utterances = [];
@@ -13,37 +13,37 @@ speechSynthesis.speak = utterance => {
 };
 ```
 
-## 1. Pomyłka i ukończenie lekcji bez rozpoznawania mowy
+## 1. Recover from a mistake and finish without speech recognition
 
-1. Przed załadowaniem gry ustaw w sesji testowej `window.SpeechRecognition` i `window.webkitSpeechRecognition` na `undefined`. Kliknij Start i najedź myszką na kafelek. Poczekaj na wypowiedź w `pl-PL` zgodną z polem `name_pl` tematu, potem kliknij kafelek.
-2. Sprawdź, że po poleceniu „Posłuchaj i kliknij obrazek.” w `pl-PL` pada słowo w `en-GB`. Licznik pokazuje 10 i widać cztery różne podpisane obrazki. Zapamiętaj słowo i podpisy. Kliknij obrazek z innym podpisem.
-3. Poczekaj na powtórzenie słowa i odblokowanie odpowiedzi. Słowo, cztery obrazki i licznik mają być takie jak przed pomyłką.
-4. Wybierz właściwy obrazek. Przy kolejnych pytaniach sprawdzaj licznik od 9 do 1 i wybieraj podpis odpowiadający bieżącej wypowiedzi.
-5. Po dziesiątej poprawnej odpowiedzi oczekuj ekranu końca, jednej pochwały w `pl-PL` z listy `PL_TEXTS.praises` i samoczynnego powrotu do menu. Mikrofon powinien pozostać ukryty przez całą lekcję.
+1. Before loading the game, set `window.SpeechRecognition` and `window.webkitSpeechRecognition` to `undefined`. Click Start and hover over a topic tile. Wait for a `pl-PL` utterance matching the topic's `name_pl`, then click the tile.
+2. Check that the `pl-PL` instruction “Posłuchaj i kliknij obrazek.” is followed by an `en-GB` word. The counter should show 10 and there should be four distinct pictures with captions. Record the word and captions, then click a picture with a different caption.
+3. Wait for the game to repeat the word and enable the answers. Verify that the word, the four pictures, and the counter match their values before the mistake.
+4. Choose the correct picture. For each remaining question, check the counter as it goes from 9 to 1 and click the caption matching the current English word.
+5. After the tenth correct answer, expect the End screen, one `pl-PL` utterance from `PL_TEXTS.praises`, and an automatic return to the menu. The microphone should stay hidden throughout the lesson.
 
-## 2. Kontynuacja i porzucenie lekcji
+## 2. Resume and leave a lesson
 
-1. Kliknij Start, wybierz temat i poprawnie odpowiedz na pierwsze pytanie. Przy liczniku 9 zapamiętaj słowo i cztery podpisy.
-2. Kliknij domek. Powinno pojawić się potwierdzenie z dwoma przyciskami. Wybierz „Graj dalej”. Potwierdzenie znika, a gra wznawia to samo pytanie z tymi samymi odpowiedziami i licznikiem 9.
-3. Ponownie kliknij domek i tym razem wybierz „Wyjdź”. Gra wraca do menu tematów. Otwórz ten sam temat i sprawdź, że nowa lekcja zaczyna się od 10.
+1. Click Start, choose a topic, and answer the first question correctly. When the counter shows 9, record the word and the four captions.
+2. Click Home. Expect a confirmation dialog with two buttons. Choose the continue button (`#exit-continue`, accessible name “Graj dalej”). The dialog should close and the lesson should resume with the same word, the same answers, and a count of 9.
+3. Click Home again and choose the exit button (`#exit-leave`, accessible name “Wyjdź”). Expect the topic menu. Open the same topic and verify that the new lesson starts at 10.
 
-## 3. Wybór tematu dotykiem
+## 3. Choose a topic by touch
 
-1. Przed otwarciem gry włącz emulację telefonu 360×640 z obsługą dotyku. Używaj dotknięć (w automatyzacji np. zdarzeń CDP `Input.dispatchTouchEvent`).
-2. Dotknij Start, potem jednego kafelka. Menu pozostaje widoczne, kafelek jest podświetlony, a syntezator dostaje jego polską nazwę.
-3. Dotknij innego kafelka. Podświetlenie przechodzi na niego, a w `utterances` pojawia się jego nazwa w `pl-PL`.
-4. Dotknij tego samego kafelka ponownie. Sprawdź, że otwiera się lekcja z czterema widocznymi obrazkami w układzie 2×2 i licznikiem 10.
+1. Before opening the game, emulate a 360×640 phone with touch enabled. Tap the controls. In CDP, use `Input.dispatchTouchEvent`.
+2. Tap Start, then tap a topic tile. The menu should stay visible, the tile should be highlighted, and the synthesizer should receive its Polish name.
+3. Tap another tile. The highlight should move to it and its name should appear in `utterances` with the language `pl-PL`.
+4. Tap that same tile again. Check that the lesson opens with the counter at 10 and four visible pictures arranged in a 2×2 grid.
 
-W osobnej sesji z emulacją iPhone’a opóźnij zdarzenie `end` dla cichej wypowiedzi odblokowującej syntezę (pojedyncza spacja) o sekundę. W tym czasie dotknij kolejno dwóch różnych kafelków. Po odblokowaniu w `utterances` powinna pojawić się tylko nazwa drugiego tematu.
+In a separate session emulating an iPhone, delay the `end` event for the silent unlock utterance (a single space) by one second. During that second, tap two different tiles in succession. Once speech unlocks, only the second topic name should appear in `utterances`.
 
-## 4. Przerwanie polskiego polecenia
+## 4. Interrupt a Polish instruction
 
-1. W kodzie rejestrującym wypowiedzi opóźnij zdarzenie `end` dla „Posłuchaj i kliknij obrazek.” o 2 sekundy. Rozpocznij lekcję.
-2. Kliknij głośnik, gdy tylko się odblokuje. Gra ma od razu przekazać syntezatorowi angielskie słowo.
-3. Po upływie 2 sekund sprawdź, że w `utterances` jest dokładnie jedna angielska wypowiedź. Przerwane polecenie nie powinno uruchomić słowa po raz drugi.
+1. In the speech stub, delay the `end` event for “Posłuchaj i kliknij obrazek.” by two seconds. Start a lesson.
+2. Click the speaker as soon as it becomes enabled. The game should send the English word to the synthesizer immediately.
+3. After the two seconds have elapsed, verify that `utterances` contains exactly one English utterance. The pending word from the interrupted instruction should have been discarded.
 
-## 5. Brak głosu dla jednego języka
+## 5. Start with one required voice missing
 
-1. Przed załadowaniem gry ustaw `speechSynthesis.getVoices = () => [{ lang: 'en-GB', name: 'Daniel', localService: true }]` w skrypcie CDP.
-2. Poczekaj na stan `error` ekranu Start. Komunikat dla rodzica powinien wskazać brak polskiego głosu.
-3. Powtórz w nowej sesji z głosem `pl-PL` o nazwie „Zosia”. Tym razem komunikat powinien wskazać brak angielskiego głosu.
+1. Before loading the game, set `speechSynthesis.getVoices = () => [{ lang: 'en-GB', name: 'Daniel', localService: true }]` in the CDP setup script.
+2. Wait for `#screen-start[data-state="error"]`. The message to the parent should identify Polish as the missing voice.
+3. Repeat in a fresh session with a single `pl-PL` voice named “Zosia”. The message should now identify English as the missing voice.

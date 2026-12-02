@@ -1,13 +1,11 @@
-// Czysta logika oceny wypowiedzi w etapie mówienia: bez DOM i bez API przeglądarki.
-//
-// Odpowiedź jest uznana, jeśli oczekiwane słowo (albo któryś zapis z `accept`)
-// występuje jako całe wyrazy w którymkolwiek wariancie rozpoznania.
-// Wielkość liter, interpunkcja, przedimki (a, an, the) i dodatkowe słowa są ignorowane.
+// Evaluate spoken answers independently of the DOM and browser APIs. Accept a recognition alternative
+// that contains the expected word or an accept entry as a sequence of whole words. Ignore case,
+// punctuation, articles (a, an, the), and surrounding words.
 
 import type { Word } from './types.js';
 const ARTICLES = new Set(['a', 'an', 'the']);
 
-// Tekst → lista wyrazów: małe litery, bez interpunkcji, myślnik jak spacja, bez przedimków.
+// Split into lowercase words, treating hyphens as spaces and removing punctuation and articles.
 export function tokens(text: string) {
   return String(text)
     .toLowerCase()
@@ -26,7 +24,7 @@ function containsSequence(haystack: string[], needle: string[]) {
   return false;
 }
 
-// word: { en, accept: [] }, alternatives: lista tekstów z rozpoznawania mowy.
+// Check the expected English word and its accepted forms against the recognition alternatives.
 export function isAccepted(word: Word, alternatives: string[]) {
   const expected = [word.en, ...(word.accept || [])].map(tokens).filter((t) => t.length > 0);
   return alternatives.some((alt) => {

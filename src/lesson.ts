@@ -1,5 +1,5 @@
-// Przebieg lekcji: słuchanie → mówienie (pomijane bez mikrofonu) → ekran końca → menu.
-// Wyjście domkiem: potwierdzenie obrazkowe, lekcja wstrzymana; „wyjdź” przerywa wszystko naraz.
+// A lesson runs through listening, speaking (when a microphone is available), and the End screen before
+// returning to the menu. Home pauses the lesson for confirmation. Leaving cancels all pending work.
 
 import type { ScreenName, Topic } from './types.js';
 import { PL_TEXTS, TOPIC_PRELOAD_WAIT_MS } from './config.js';
@@ -12,15 +12,15 @@ import { preloadTopic } from './content.js';
 
 export class Cancelled extends Error {}
 
-// Jeden przebieg lekcji: wspólny sygnał przerwania i wstrzymanie na czas potwierdzenia wyjścia.
+// One lesson shares an abort signal and pauses while the exit dialog is open.
 export class LessonRun {
   private readonly controller = new AbortController();
   paused = false;
   private pauseCount = 0;
   private resumeWaiters: Array<() => void> = [];
-  // Co zrobić po powrocie z potwierdzenia (np. powtórzyć bieżące słowo).
+  // Restore the current prompt after the child dismisses the exit dialog.
   onResume: (() => void) | null = null;
-  // Co przerwać przy wstrzymaniu (np. trwający nasłuch mikrofonu).
+  // Interrupt active input, such as microphone recognition, when the lesson pauses.
   onPause: (() => void) | null = null;
 
   get cancelled() {
@@ -31,7 +31,7 @@ export class LessonRun {
     if (this.cancelled) throw new Cancelled();
   }
 
-  // Czeka na wywołanie `resolve` przez kod podpięty w `setup(resolve)`; przerywa się przy wyjściu.
+  // Wait for the callback passed to setup() to resolve the operation. Leaving the lesson aborts the wait.
   waitFor<T>(setup: (done: (value: T) => void) => void): Promise<T> {
     this.check();
     return new Promise((resolve, reject) => {
@@ -53,8 +53,7 @@ export class LessonRun {
     return this.waitFor<void>((done) => this.resumeWaiters.push(done));
   }
 
-  // Krok reakcji gry (wypowiedź albo efekt). Przerwany przez wstrzymanie,
-  // powtarza się po powrocie, żeby dziecko nie przegapiło reakcji.
+  // Replay a speech or sound step interrupted by the exit dialog so the child hears it after resuming.
   async step(action: () => Promise<boolean>) {
     for (;;) {
       await this.waitUnpaused();
@@ -109,7 +108,7 @@ export async function startLesson(topic: Topic) {
   const current = new LessonRun();
   run = current;
   try {
-    // Obrazki tematu: zwykle już pobrane po najechaniu na kafelek; czekamy najwyżej chwilę.
+    // Hovering over the tile usually preloads the pictures. Limit the wait if they are still loading.
     await Promise.race([preloadTopic(topic), new Promise((done) => setTimeout(done, TOPIC_PRELOAD_WAIT_MS))]);
     current.check();
     show('lesson');
@@ -136,14 +135,14 @@ async function runEnd(current: LessonRun) {
   await current.wait(800);
 }
 
-// Domek w trakcie lekcji: potwierdzenie i wstrzymanie.
+// Pause the lesson while the exit dialog is open.
 export function requestExit() {
   if (!run || run.paused) return;
   run.pause();
   overlay.hidden = false;
 }
 
-// Wyjście bez zapisywania czegokolwiek, powrót do menu.
+// Return to the menu and discard the lesson.
 export function leaveLesson() {
   run?.cancel();
   run = null;

@@ -9,30 +9,30 @@ import type { Word } from '../../src/types.js';
 
 async function readTopics(): Promise<{ id: string; name_pl: string; words: Word[] }[]> {
   const content = JSON.parse(await readFile(join('dist', CONTENT_URL), 'utf8'));
-  assert.ok(Array.isArray(content.topics) && content.topics.length > 0, 'W wydaniu brakuje tematów');
+  assert.ok(Array.isArray(content.topics) && content.topics.length > 0, 'The built dictionary has no topics');
   return content.topics;
 }
 
-test('każde słowo z wydania daje pytanie z czterema różnymi obrazkami', async () => {
+test('each word in the built dictionary produces a question with four distinct pictures', async () => {
   for (const { id, words } of await readTopics()) {
     const dir = join('dist', IMAGES_DIR, id);
-    // Porównanie nazw rozróżnia wielkość liter także na macOS.
+    // Comparing directory entries keeps filename checks case-sensitive on macOS too.
     const entries = await readdir(dir, { withFileTypes: true });
     const files = new Set(entries.filter(entry => entry.isFile()).map(entry => entry.name));
-    assert.ok(files.has('_topic.png'), `Brak ikony w ${dir}`);
-    assert.ok(words.length >= LISTEN_OPTIONS, `Za mało odpowiedzi w temacie ${id}`);
+    assert.ok(files.has('_topic.png'), `Missing topic icon in ${dir}`);
+    assert.ok(words.length >= LISTEN_OPTIONS, `Too few answer choices in topic ${id}`);
 
     for (const word of words) {
       const options = pickOptions(word, words, LISTEN_OPTIONS, () => 0.5);
       const images = options.map(option => `${fileNameFor(option.en)}.png`);
-      assert.equal(new Set(images).size, LISTEN_OPTIONS, `Niepełny zestaw obrazków dla ${id}/${word.en}`);
-      for (const image of images) assert.ok(files.has(image), `Brak pliku ${dir}/${image}`);
+      assert.equal(new Set(images).size, LISTEN_OPTIONS, `Incomplete set of pictures for ${id}/${word.en}`);
+      for (const image of images) assert.ok(files.has(image), `Missing file ${dir}/${image}`);
     }
   }
 });
 
-test('każdy temat w wydaniu ma nazwę do przeczytania po polsku', async () => {
+test('each topic in the built dictionary has a name for the Polish voice to read', async () => {
   for (const topic of await readTopics()) {
-    assert.match(topic.name_pl, /\S/, `Brak polskiej nazwy tematu ${topic.id}`);
+    assert.match(topic.name_pl, /\S/, `Missing Polish name for topic ${topic.id}`);
   }
 });

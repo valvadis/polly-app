@@ -1,6 +1,5 @@
-// Narzędzie deweloperskie (nie część gry): komunikaty diagnostyczne.
-// Zawsze trafiają do konsoli. Z dopiskiem ?debug w adresie widać je też na dole ekranu,
-// bo na telefonie nie ma konsoli (np. powód pominięcia mówienia albo rozpoznane warianty).
+// Developer diagnostics always go to the console. With ?debug in the URL, also show them at the bottom
+// of the screen so voice selection, skipped stages, and recognition results can be inspected on a phone.
 
 const onScreen = new URLSearchParams(location.search).has('debug');
 const lines: string[] = [];

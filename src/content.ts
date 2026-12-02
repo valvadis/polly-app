@@ -1,19 +1,18 @@
-// Wczytanie pliku treści, sprawdzenie, które słowa i tematy mają obrazki,
-// oraz doczytywanie obrazków dopiero wtedy, gdy są potrzebne.
+// Load the dictionary, check which words and topics have pictures, and fetch pictures when needed.
 
 import type { Topic } from './types.js';
 import { CONTENT_URL, IMAGES_DIR, MIN_WORDS_PER_TOPIC } from './config.js';
 
 export class ContentError extends Error {}
 
-// Plik treści jest poprawny, ale żaden temat nie przechodzi sprawdzenia obrazków.
+// The dictionary is readable, but no topic passed picture validation.
 export class ValidationError extends ContentError {}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-// Nazwa pliku ze słowa: małe litery, spacje zamienione na myślniki.
+// Word image filenames use lowercase letters and hyphens for spaces.
 export function fileNameFor(word: string) {
   return word.trim().toLowerCase().replace(/\s+/g, '-');
 }
@@ -27,21 +26,20 @@ function loadImage(url: string): Promise<boolean> {
   });
 }
 
-// Czy obrazek istnieje: zapytanie HEAD zwraca same nagłówki, bez pobierania obrazka.
-// Gdy serwer nie obsługuje HEAD (np. 405) albo zawiedzie sieć, sprawdzamy, ładując obrazek.
+// A HEAD request checks for the picture without downloading it. Try loading the image if HEAD
+// is unsupported (for example, HTTP 405) or the request fails.
 async function imageExists(url: string) {
   try {
     const response = await fetch(url, { method: 'HEAD' });
     if (response.ok) return true;
     if (response.status === 404 || response.status === 410) return false;
   } catch {
-    // niżej: sprawdzenie przez załadowanie obrazka
+    // Fall through to the image load.
   }
   return loadImage(url);
 }
 
-// Doczytywanie obrazków: każdy adres pobieramy raz, a obiekty Image trzymamy,
-// żeby przeglądarka nie wyrzuciła ich z pamięci. Zwraca listę: true = obrazek wczytany.
+// Fetch each URL once and keep its Image in memory. Each result indicates whether that picture loaded.
 const preloaded = new Map<string, { img: HTMLImageElement; ready: Promise<boolean> }>();
 
 export function preloadImages(urls: string[]) {
@@ -57,7 +55,7 @@ export function preloadImages(urls: string[]) {
   );
 }
 
-// Obrazki jednego tematu: pobierane przy najechaniu na kafelek albo na starcie lekcji.
+// Start loading the topic's pictures on hover or when the lesson begins.
 export function preloadTopic(topic: Topic) {
   return preloadImages(topic.words.map((word) => word.image));
 }
@@ -65,7 +63,7 @@ export function preloadTopic(topic: Topic) {
 async function fetchContent(): Promise<unknown> {
   let response;
   try {
-    // Plik treści zawsze z sieci, żeby dopisane słowa były widoczne od razu.
+    // Bypass the cache so newly added words are available right away.
     response = await fetch(CONTENT_URL, { cache: 'no-store' });
   } catch (err) {
     throw new ContentError(
@@ -84,7 +82,7 @@ async function fetchContent(): Promise<unknown> {
   }
 }
 
-// Pobiera i sprawdza plik treści (bez obrazków).
+// Check the dictionary structure before fetching any pictures.
 export async function loadContent(): Promise<{ topics: unknown[] }> {
   const data = await fetchContent();
   if (!isRecord(data) || !Array.isArray(data.topics)) {
@@ -93,13 +91,12 @@ export async function loadContent(): Promise<{ topics: unknown[] }> {
   return { topics: data.topics };
 }
 
-// Zwraca tematy gotowe do gry: tylko słowa z obrazkami
-// i tylko tematy z ikoną oraz co najmniej MIN_WORDS_PER_TOPIC słowami.
-// Istnienie obrazków sprawdza zapytaniami HEAD, więc niczego jeszcze nie pobiera.
+// Validate word pictures with HEAD requests. A playable topic needs its icon and at least
+// MIN_WORDS_PER_TOPIC words with pictures.
 export async function validateTopics(data: { topics: unknown[] }): Promise<Topic[]> {
   const checks = data.topics.map(async (topic, index) => {
     if (!isRecord(topic) || typeof topic.id !== 'string' || typeof topic.name_pl !== 'string' || !Array.isArray(topic.words)) {
-      console.warn(`Temat nr ${index + 1}: brak "id", "name_pl" albo "words", pomijam.`);
+      console.warn(`Skipping topic #${index + 1} because "id", "name_pl", or "words" is missing or invalid.`);
       return null;
     }
     const dir = `${IMAGES_DIR}/${encodeURIComponent(topic.id)}`;
@@ -107,29 +104,29 @@ export async function validateTopics(data: { topics: unknown[] }): Promise<Topic
 
     const wordChecks = topic.words.map(async (word: unknown) => {
       if (!isRecord(word) || typeof word.en !== 'string' || !word.en.trim()) {
-        console.warn(`Temat "${topic.id}": słowo bez pola "en", pomijam.`);
+        console.warn(`Skipping a word in topic "${topic.id}" because its "en" field is missing or empty.`);
         return null;
       }
       const image = `${dir}/${encodeURIComponent(fileNameFor(word.en))}.png`;
       if (!(await imageExists(image))) {
-        console.warn(`Temat "${topic.id}": brak obrazka ${image}, pomijam słowo "${word.en}".`);
+        console.warn(`Skipping "${word.en}" in topic "${topic.id}" because its picture is missing (${image}).`);
         return null;
       }
       const accept = Array.isArray(word.accept) ? word.accept.filter((a) => typeof a === 'string') : [];
       return { en: word.en.trim(), accept, image };
     });
 
-    // Ikonę sprawdzamy, od razu ją pobierając: i tak będzie potrzebna w menu.
+    // Fetch the icon now to check it and have it ready for the menu.
     const iconCheck = preloadImages([icon]).then(([ok]) => ok);
     const [hasIcon, ...words] = await Promise.all([iconCheck, ...wordChecks]);
     const playable = words.filter(value => value !== null);
 
     if (!hasIcon) {
-      console.warn(`Temat "${topic.id}": brak ikony ${icon}, temat ukryty.`);
+      console.warn(`Hiding topic "${topic.id}" because its icon is missing (${icon}).`);
       return null;
     }
     if (playable.length < MIN_WORDS_PER_TOPIC) {
-      console.warn(`Temat "${topic.id}": tylko ${playable.length} słów z obrazkami, temat ukryty.`);
+      console.warn(`Hiding topic "${topic.id}" because only ${playable.length} words have pictures.`);
       return null;
     }
     return { id: topic.id, namePl: topic.name_pl, icon, words: playable };

@@ -1,4 +1,4 @@
-// Rozpoznawanie mowy (Web Speech API): jedna próba nasłuchu z jednoznacznym wynikiem.
+// One Web Speech API recognition attempt produces one outcome.
 
 import { RECOGNITION } from './config.js';
 import { setAudioSession, IS_IOS } from './audio.js';
@@ -11,33 +11,29 @@ export type RecognitionOutcome =
 
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-// Na iPhonie i iPadzie rozpoznawanie mowy działa tylko w Safari. Chrome, Firefox, Edge i inne
-// przeglądarki mają tam konstruktor, ale nasłuch od razu kończy się błędem „service-not-allowed”,
-// bez pytania o zgodę (ograniczenie WebKit: https://bugs.webkit.org/show_bug.cgi?id=239816).
+// On iPhone and iPad, recognition works in Safari. Other browsers can expose the constructor
+// but immediately return service-not-allowed without prompting for permission.
+// https://bugs.webkit.org/show_bug.cgi?id=239816
 const IOS_OTHER_BROWSER = IS_IOS && /(CriOS|FxiOS|EdgiOS|OPiOS|OPT|GSA|DuckDuckGo|YaBrowser)\//.test(navigator.userAgent);
 
-// Błędy oznaczające, że mówienie w tej przeglądarce teraz nie zadziała.
+// These errors make speaking practice unavailable for the current lesson.
 const UNAVAILABLE = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'language-not-supported']);
-// Błędy, po których nie zadziała do końca wizyty (brak zgody albo usługi): kolejne lekcje
-// pomijają mówienie od razu, zamiast pokazywać mikrofon i kończyć się po dotknięciu.
+// A permission or service denial also suppresses the microphone in later lessons until the page reloads.
 const PERMANENT = new Set(['not-allowed', 'service-not-allowed']);
 
 let blocked: string | null = null;
-if (!Recognition) blocked = 'przeglądarka nie ma rozpoznawania mowy';
-else if (IOS_OTHER_BROWSER) blocked = 'na iPhonie rozpoznawanie mowy działa tylko w Safari';
+if (!Recognition) blocked = 'This browser does not support speech recognition.';
+else if (IOS_OTHER_BROWSER) blocked = 'Speech recognition on iPhone requires Safari.';
 
-// Powód, dla którego mówienie trzeba pominąć, albo null, gdy można próbować.
+// Return the reason to skip speaking, or null if recognition can be attempted.
 export function recognitionProblem() {
   return blocked;
 }
 
-// Rozpoczyna nasłuch (wołane w obsłudze kliknięcia mikrofonu).
-// Zwraca { stop, result }, gdzie result to Promise z jednym z wyników:
-//   { status: 'heard', alternatives: [...] }   coś rozpoznano
-//   { status: 'silence' }                       cisza, brak wyniku albo nic sensownego
-//   { status: 'unavailable', reason }           mikrofon lub usługa niedostępne
-//   { status: 'stopped' }                       przerwane przez grę (stop())
-// onListening() jest wołane, gdy przeglądarka faktycznie zaczęła słuchać.
+// Start recognition in the microphone click handler. Call onListening() when the browser actually
+// starts listening. The caller can stop the attempt and await its result. A heard result contains
+// transcripts, silence means no usable result, unavailable indicates a microphone or service failure,
+// and stopped means the game interrupted the attempt.
 export function listenOnce({ onListening }: { onListening?: () => void } = {}) {
   let settle!: (outcome: RecognitionOutcome) => void;
   const result = new Promise<RecognitionOutcome>((resolve) => (settle = resolve));
@@ -50,13 +46,13 @@ export function listenOnce({ onListening }: { onListening?: () => void } = {}) {
     if (done) return;
     done = true;
     timers.forEach(clearTimeout);
-    setAudioSession('playback'); // iPhone: po nasłuchu dźwięk znów gra także w trybie cichym
+    setAudioSession('playback'); // Restore iPhone sound in silent mode after listening.
     settle(value);
   };
   const later = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
 
   if (!Recognition) {
-    finish({ status: 'unavailable', reason: 'brak SpeechRecognition w przeglądarce' });
+    finish({ status: 'unavailable', reason: 'SpeechRecognition is unavailable in this browser.' });
     return { stop() {}, result };
   }
 
@@ -72,11 +68,11 @@ export function listenOnce({ onListening }: { onListening?: () => void } = {}) {
     if (listening) return;
     listening = true;
     onListening?.();
-    // Kilka sekund ciszy to nieudana próba; zegar liczy się od faktycznego startu nasłuchu.
+    // Measure silence from the moment the browser actually starts listening.
     later(RECOGNITION.silenceMs, () => {
       if (!heardSpeech) abortAs({ status: 'silence' });
     });
-    // Twardy limit jednej próby: kończymy nasłuch i oceniamy to, co już padło.
+    // At the hard limit, stop listening and evaluate any results already received.
     later(RECOGNITION.maxMs, () => {
       try { rec.stop(); } catch {}
       later(2000, () => finish(collected()));
@@ -99,24 +95,24 @@ export function listenOnce({ onListening }: { onListening?: () => void } = {}) {
     }
   };
   rec.onerror = (event) => {
-    debugLog('Rozpoznawanie mowy, błąd:', event.error, event.message || '');
-    if (PERMANENT.has(event.error)) blocked = `błąd rozpoznawania mowy: ${event.error}`;
+    debugLog('Speech recognition error:', event.error, event.message || '');
+    if (PERMANENT.has(event.error)) blocked = `Speech recognition error: ${event.error}`;
     if (UNAVAILABLE.has(event.error)) finish({ status: 'unavailable', reason: event.error });
     else if (event.error === 'aborted' && stoppedByGame) finish({ status: 'stopped' });
     else finish(collected());
   };
   rec.onend = () => {
-    debugLog('Rozpoznane warianty:', JSON.stringify(alternatives));
+    debugLog('Recognized alternatives:', JSON.stringify(alternatives));
     finish(stoppedByGame ? { status: 'stopped' } : collected());
   };
 
   try {
-    setAudioSession('auto'); // iPhone: sesja 'playback' nie dopuszcza mikrofonu
+    setAudioSession('auto'); // The iPhone playback session blocks microphone input.
     rec.start();
   } catch (err) {
     finish({ status: 'unavailable', reason: `start(): ${err instanceof Error ? err.message : String(err)}` });
   }
-  // Zabezpieczenie, gdyby przeglądarka nigdy nie zaczęła ani nie skończyła słuchać.
+  // Handle browsers that never start or finish recognition.
   later(RECOGNITION.neverStartedMs, () => {
     if (!listening) abortAs({ status: 'silence' });
   });

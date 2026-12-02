@@ -1,105 +1,106 @@
 # AGENTS.md
 
-[Specyfikacja gry](docs/SPEC.md) określa, jak ma działać Polly. Przy zmianie wymagań zaktualizuj `docs/SPEC.md`.
+The [game specification](docs/SPEC.md) defines how Polly should work. Update it when a requirement changes. Update this file when commands, the file layout, or project conventions change.
 
-Aktualizuj ten plik przy zmianach komend, struktury plików lub konwencji.
+## Language
 
-## Komendy
+Use English for repository documentation, source comments, identifiers, test descriptions, developer diagnostics, and commit messages. Use Polish when talking with the project owner in this chat.
 
-| Cel | Komenda |
+The children and their parents use the game in Polish. Write instructions, topic names, praise, accessible labels, and parent-facing messages in Polish. Vocabulary words, picture captions for those words, and speech recognition use English. Quote localized text exactly when a specification or test depends on it.
+
+## Commands
+
+| Purpose | Command |
 |---|---|
-| Instalacja narzędzi | `npm ci` (Node.js 22.12 lub nowszy) |
-| Przebudowanie `dist/` | `npm run build` |
-| Uruchomienie | `npm start` w katalogu projektu buduje grę i udostępnia `dist/` pod http://localhost:8000/ |
-| Wszystkie testy automatyczne | `npm test` (buduje grę, sprawdza typy testów i uruchamia trzy zestawy) |
-| Jeden zestaw testów | `npm run test:unit`, `npm run test:integration` lub `npm run test:architecture` |
-| Sprawdzenie typów aplikacji i testów | `npm run typecheck` |
-| Sprawdzenie składni `public/content.json` | `npm run check:content` |
+| Install development tools | `npm ci` (Node.js 22.12 or later) |
+| Rebuild `dist/` | `npm run build` |
+| Run locally | `npm start` from the project directory builds the game and serves `dist/` at <http://localhost:8000/> |
+| Run all automated tests | `npm test` builds the game, type-checks the tests, and runs all three suites |
+| Run one test suite | `npm run test:unit`, `npm run test:integration`, or `npm run test:architecture` |
+| Check application and test types | `npm run typecheck` |
+| Check the syntax of `public/content.json` | `npm run check:content` |
 
-Grę otwieraj zawsze przez serwer. Z `file://` nie działa pobieranie `content.json`, moduły ES ani mikrofon. Port trzymaj stały (8000), bo zgoda na mikrofon jest przypisana do adresu z portem. W DevTools włącz „Disable cache”, gdy podmieniasz obrazki.
+Always open the game through the server. A `file://` URL prevents the game from loading `content.json`, importing ES modules, and using the microphone. Keep port 8000 because microphone permission is tied to the origin, including its port. Enable **Disable cache** in DevTools when replacing images.
 
-## Mapa plików
+## File layout
 
-Katalogiem głównym serwera jest wynik budowania w `dist/`. Na hosting wgrywaj jego zawartość wraz z ukrytym plikiem `.htaccess`. Importy w `src/*.ts` mają rozszerzenie `.js`, którego przeglądarka użyje po kompilacji.
+The server root is `dist/`. Upload its contents, including the hidden `.htaccess` file, to the static host. Imports in `src/*.ts` use the `.js` extension that the browser will load after the build.
 
+```text
+public/favicon.svg, public/favicon.png, public/apple-touch-icon.png   OpenMoji parrot app icons. The tab title is “Polly – angielski dla dzieci”.
+package.json, package-lock.json   npm commands and tool versions
+tsconfig.json                     strict TypeScript checks
+vite.config.ts                    builds src/ and public/ into dist/ and serves it locally on port 8000
+src/types.d.ts, src/browser.d.ts   game content types and browser API extensions
+README.md                         project overview, local setup, and features
+docs/SPEC.md                      project purpose and game requirements
+docs/E2E.md                       end-to-end scenarios to run in Chrome
+public/index.html                 four screens (Start, Topic menu, Lesson, End) as <section> elements and SVG icons in <symbol> elements
+public/style.css                  layout and sizing without scrolling. Desktop variables are in :root, with phone overrides at the end.
+public/content.json               single source for topics, words, and accept entries
+public/images/<topic-id>/_topic.png   topic icon in the menu
+public/images/<topic-id>/<word>.png   word picture
+public/CREDITS.md                 image and sound effect sources and licenses
+public/.htaccess                  tells Apache to have browsers revalidate HTML, JS, CSS, and JSON so they pick up a new release
+src/config.ts                     lesson parameters, voice settings for both languages, delays, and Polish prompts (PL_TEXTS)
+src/main.ts                       startup, parent messages on the Start screen, the topic menu, and Home navigation
+src/content.ts                    fetches the uncached dictionary (loadContent), checks pictures with HEAD (validateTopics), and preloads images (preloadImages, preloadTopic)
+src/audio.ts                      Web Audio playback, unlockAudio() on Start, preloadAudio(), playAudio(), and the iPhone audio session
+src/voice.ts                      Polish and English speech synthesis, waiting for voices, unlocking speech on iPhone, and interrupting messages
+src/voice-selection.ts            selects a voice for the requested language from the browser's list
+src/sounds.ts                     plays and stops sound effects through audio.ts with playSound() and stopSounds()
+src/progress.ts                   stage progress bar and number of words remaining
+src/lesson.ts                     lesson flow from listening through speaking and the End screen back to the menu, LessonRun, and exit confirmation
+src/listening.ts                  four answer pictures, the speaker button, input locking, and answer highlighting
+src/speaking.ts                   picture, microphone button, two attempts, and skipping the stage when the microphone is unavailable
+src/recognition.ts                one SpeechRecognition attempt returns heard, silence, unavailable, or stopped. recognitionProblem() reports when to skip speaking.
+src/debug.ts                      debugLog() writes to the console and also to the screen when the URL contains ?debug, for troubleshooting on a phone
+src/questions.ts                  pure logic for the ten listening questions, answer choices, and speaking pictures
+src/matching.ts                   pure logic for matching a spoken response, including normalization, articles, and accept entries
+public/sounds/                    success.m4a, mistake.m4a, and finish.m4a are original synthesized AAC tones, a few KB each
+tests/unit/                       word selection, speech matching, dictionary handling, and voice selection in isolation
+tests/integration/                configuration and question logic tested against the files in dist/
+tests/architecture/               checks that question selection and matching are independent of browser APIs
+tests/tsconfig.json               type-checks the tests run by node:test and tsx
 ```
-public/favicon.svg, public/favicon.png, public/apple-touch-icon.png   ikona aplikacji (papuga z OpenMoji); tytuł karty: „Polly – angielski dla dzieci”
-package.json, package-lock.json   polecenia npm i wersje narzędzi
-tsconfig.json  ścisłe sprawdzanie typów przez tsc
-vite.config.ts   budowanie strony z src/ i public/ do dist/ oraz lokalny serwer na porcie 8000
-src/types.d.ts, src/browser.d.ts   typy treści gry i rozszerzeń przeglądarki
-README.md      angielski opis projektu, uruchomienie lokalne i funkcje
-docs/SPEC.md   cel projektu i wymagania gry
-docs/E2E.md    scenariusze do przejścia w Chrome
-public/index.html     cztery ekrany dziecka (Start, Menu, Lekcja, Koniec) jako <section>; ikony SVG w <symbol>
-public/style.css      cały wygląd: rozmiary w zmiennych CSS (komputer w :root, telefon w media queries na końcu pliku), układ bez przewijania
-public/content.json   JEDYNY plik treści: tematy, słowa, `accept`
-public/images/<id tematu>/_topic.png    ikona tematu w menu
-public/images/<id tematu>/<słowo>.png   obrazek słowa
-public/CREDITS.md     źródła i licencje grafik i efektów dźwiękowych
-public/.htaccess      (serwer Apache) każe przeglądarce sprawdzać przy każdym otwarciu, czy HTML/JS/CSS/JSON się zmieniły; bez tego po wgraniu nowej wersji gra potrafi działać na starych plikach z pamięci podręcznej
-src/config.ts   parametry lekcji, ustawienia obu głosów, opóźnienia i teksty polskich komunikatów (PL_TEXTS)
-src/main.ts     rozruch, ekran Start (z komunikatami dla rodzica), menu, nawigacja domkiem
-src/content.ts  pobranie content.json bez cache (loadContent), walidacja tematów zapytaniami HEAD (validateTopics), doczytywanie obrazków (preloadImages, preloadTopic)
-src/audio.ts    odtwarzanie plików dźwiękowych przez Web Audio: unlockAudio() w kliknięciu Start, preloadAudio(), playAudio(), sesja audio iPhone'a
-src/voice.ts    synteza polska i angielska, oczekiwanie na głosy, odblokowanie na iPhonie i przerywanie komunikatów
-src/voice-selection.ts   wybór głosu dla danego języka z listy udostępnionej przez przeglądarkę
-src/sounds.ts   efekty dźwiękowe: playSound(), stopSounds() (przez audio.ts)
-src/progress.ts pasek postępu etapu lekcji z liczbą słów, które zostały
-src/lesson.ts   przebieg lekcji (słuchanie → mówienie → koniec → menu), LessonRun, potwierdzenie wyjścia
-src/listening.ts  słuchanie na ekranie: 4 obrazki, głośnik, blokada, podświetlenie
-src/speaking.ts   mówienie na ekranie: obrazek, mikrofon, dwie próby, pominięcie bez mikrofonu
-src/recognition.ts  jedna próba nasłuchu (SpeechRecognition) → heard / silence / unavailable / stopped; recognitionProblem() mówi, czy mówienie trzeba pominąć
-src/debug.ts    narzędzie deweloperskie: debugLog() pisze do konsoli, a z ?debug w adresie także na dole ekranu (telefon nie ma konsoli)
-src/questions.ts  CZYSTA logika: kolejka 10 pytań słuchania, dobór opcji i obrazków do mówienia
-src/matching.ts   CZYSTA logika: czy wypowiedź zawiera oczekiwane słowo (normalizacja, przedimki, `accept`)
-public/sounds/        success.m4a, mistake.m4a, finish.m4a (własne, wygenerowane tony; AAC, kilka KB na plik)
-tests/unit/           reguły losowania, rozpoznane słowa, obsługa słownika i wybór głosu w izolacji
-tests/integration/    współpraca konfiguracji i logiki pytań z plikami w dist/
-tests/architecture/   niezależność logiki pytań i dopasowania od API przeglądarki
-tests/tsconfig.json   sprawdzanie typów testów uruchamianych przez node:test i tsx
-```
 
-## Konwencje niewidoczne z kodu
+## Project conventions
 
-- **Nic spoza [wymagań gry](docs/SPEC.md#wymagania).** Dodajemy tylko obsługę błędów i narzędzia deweloperskie, nazwane wprost jako takie. Nie ma poziomów trudności, ekranu ustawień ani wejścia rodzica: rodzic edytuje tylko pliki w `public/` (`content.json`, `images/`), a parametry w `src/config.ts`.
-- **Kolejka mowy:** jedna reakcja gry (np. polecenie i słowo) to jeden komunikat `say([...])`, odtwarzany po kolei. Następny komunikat przerywa go w całości. Efekty dźwiękowe tej reguły nie podlegają.
-- **Dźwięk z plików idzie przez Web Audio** (`audio.ts`), nie przez elementy `<audio>`: jeden `AudioContext` odblokowany w kliknięciu Start gra potem wszystko, także na iPhonie. Na iPhonie sesja audio jest ustawiana na `playback` (dźwięk także w trybie cichym), a `recognition.ts` przełącza ją na `auto` na czas nasłuchu, bo `playback` nie dopuszcza mikrofonu.
-- **Odblokowanie w kliknięciu Start.** Kliknięcie zawsze wywołuje `unlockAudio()`. Na iPhonie `unlockSpeech()` dodatkowo odblokowuje syntezę cichą wypowiedzią. Jeśli dziecko zdąży dotknąć kilku kafelków w tym czasie, gra czyta nazwę ostatniego wybranego tematu. W Chrome na komputerze i Androidzie pomijamy cichą wypowiedź. Wywołuj `speechSynthesis.cancel()` przy przerywaniu mowy, bo zbędne wywołania potrafią zawiesić syntezę.
-- **Układ responsywny:** rozmiary zmieniaj przez zmienne CSS, nie przez nowe sztywne piksele. Wewnątrz ekranu używaj jednostek `cqw` / `cqh` / `cqmin` (ekran `.screen` jest kontenerem) zamiast `vw` / `vh`, bo na telefonie pasek adresu zmienia wysokość okna. `:hover` tylko w `@media (hover: hover)`, bo na ekranie dotykowym „przykleja się” po dotknięciu.
-- **Dotyk a myszka:** `main.ts` zapamiętuje rodzaj ostatniego wskaźnika (`pointerdown`); kafelki tematów działają dwuetapowo tylko dla dotyku.
-- **Dostępność głosów.** Przy pustej liście głosów (np. na Androidzie) gra przekazuje syntezatorowi język wypowiedzi, `pl-PL` lub `en-GB`. Gdy lista zawiera głosy, ekran Start wskazuje rodzicowi, którego z wymaganych języków brakuje.
-- **Każde czekanie w lekcji idzie przez `LessonRun`** (`run.wait`, `run.waitFor`, `run.step`). Dzięki temu „wyjdź” przerywa wszystko naraz i z porzuconej lekcji nic się już nie odzywa. Reakcje gry (wypowiedź, efekt) to `run.step(...)`: przerwane potwierdzeniem wyjścia, powtarzają się po „graj dalej”. Czekając na kliknięcie, ustaw `run.onResume` (np. powtórzenie słowa).
-- **Ładowanie:** przy starcie nie pobieramy obrazków słów. Istnienie obrazka sprawdza zapytanie HEAD (z powrotem do `new Image()`, gdy serwer go nie obsługuje). Obrazki tematu pobiera `preloadTopic()` po najechaniu na kafelek, a lekcja czeka na nie najwyżej `TOPIC_PRELOAD_WAIT_MS`. Moduły JS są wymienione w `index.html` jako `modulepreload`: nowy moduł dopisz też tam.
-- **Czysta logika** (`questions.ts`, `matching.ts`) działa bez DOM i API przeglądarki. Funkcje losujące dostają `rng` z zewnątrz. Reguły takie jak „nigdy dwa razy z rzędu” sprawdzamy w `tests/unit/`, a zależności tych modułów w `tests/architecture/`.
-- **Wybór głosu.** Dla każdego języka gra wybiera preferowany głos z `src/config.ts` (np. Zosia lub Daniel), potem głos systemowy, a na końcu sieciowy. Preferuje kolejno warianty Premium, Enhanced i podstawowy. Chrome podaje głosy porcjami, więc gra czeka na oba języki do `VOICES_WAIT_MS` i aktualizuje wybór po `voiceschanged`.
-- **Treść wypowiedzi.** W `say([...])` każda część ma pola `text` i `lang` (`pl` lub `en`). Teksty poleceń, prośby o powtórzenie i pochwał zmieniaj w `PL_TEXTS` w `src/config.ts`. W menu syntezator czyta `name_pl` z `public/content.json`.
-- **Rozpoznawanie mowy:** każda próba (`listenOnce()`) to nowa instancja `SpeechRecognition`. Na czas nasłuchu ustaw `run.onPause`, żeby potwierdzenie wyjścia go przerywało. Konsola wypisuje „Rozpoznane warianty: [...]” dla każdej próby; z tych wpisów buduje się listy `accept` w `content.json`.
-- **Mówienie bez mikrofonu:** brak API albo błąd z grupy „niedostępne” (`not-allowed`, `service-not-allowed`, `audio-capture`, `network`, `language-not-supported`) pomija resztę mówienia bez komunikatu dla dziecka. Po `not-allowed` i `service-not-allowed` kolejne lekcje pomijają mówienie od razu, aż do odświeżenia strony.
-- **iPhone: rozpoznawanie mowy tylko w Safari.** W Chrome i innych przeglądarkach na iOS konstruktor istnieje, ale nasłuch od razu kończy się `service-not-allowed`, bez pytania o zgodę (https://bugs.webkit.org/show_bug.cgi?id=239816). Samo sprawdzenie, czy `webkitSpeechRecognition` istnieje, niczego więc nie dowodzi; `recognition.ts` rozpoznaje te przeglądarki po User-Agencie. W Safari wymaga włączonego dyktowania (Ustawienia → Ogólne → Klawiatura).
-- **Diagnostyka na telefonie.** Adres z dopiskiem `?debug` pokazuje na ekranie oba wybrane głosy, powód pominięcia mówienia i rozpoznane warianty. Aby pokazać komunikat na ekranie, wypisz go przez `debugLog()`.
-- **Nazwy plików obrazków:** słowo `en` małymi literami, spacje zamienione na myślniki, tylko `.png`. Hosting rozróżnia wielkość liter, a macOS nie, więc błąd wychodzi dopiero po publikacji.
-- **Grafiki:** OpenMoji (CC BY-SA 4.0), część przerobiona albo dorysowana w ich stylu (lista w `public/CREDITS.md`). Każde nowe źródło i każdą przeróbkę dopisz do `public/CREDITS.md`.
-- **Spójność obrazków:** obrazki w jednym temacie muszą do siebie pasować (ta sama perspektywa, kontur 2 px, paleta OpenMoji, podobna wielkość obiektu w kadrze) i nie mogą być łatwe do pomylenia, bo w słuchaniu dowolne 4 obrazki tematu trafiają razem. Nowe obrazki rysuj jako SVG `viewBox="0 0 72 72"`, renderuj do PNG 618×618 z przezroczystym tłem i zanim je dodasz, porównaj na arkuszu z resztą tematu. Zwierzęta są rysowane z boku, w całej postaci, **bez oczu, nosa i pyska** (tak jak oryginały OpenMoji: sylwetka, kontur 2 px, 1–3 płaskie kolory, cień w ciemniejszym odcieniu); nie dodawaj im twarzy z kreskówki. Gdy OpenMoji nie ma zwierzęcia w całej postaci, najpierw poszukaj w nim podobnego zwierzęcia i przerób je (chomik powstał z bobra 1F9AB: usunięty ogon, inne kolory, większe ucho); własny rysunek od zera to ostateczność, bo trudno trafić w ich kreskę.
-- **Język:** interfejs, komentarze i komunikaty po polsku; identyfikatory w kodzie po angielsku.
+- **Scope.** Implement the [game requirements](docs/SPEC.md#requirements). The only additions are error handling and clearly identified developer tools. The game has one difficulty level. Parents manage `public/content.json`, `public/images/`, and the parameters in `src/config.ts`. There is no settings screen or parent area.
+- **Speech queue.** Use one `say([...])` call per response, such as a Polish instruction followed by an English word. Its parts play in order. The next message interrupts the whole sequence. Sound effects play independently.
+- **Audio files.** Play effects through the single Web Audio `AudioContext` in `audio.ts`, unlocked by the Start click. Individual `<audio>` elements would each need unlocking on iPhone. The iPhone audio session uses `playback` so sound works in silent mode. During recognition, `recognition.ts` switches it to `auto` to allow microphone input.
+- **Unlocking on Start.** Always call `unlockAudio()` in the click handler. On iPhone, `unlockSpeech()` also plays a silent utterance. If the child taps several topics before it finishes, read only the last selected topic. Skip the silent utterance in Chrome on desktop and Android. Call `speechSynthesis.cancel()` only to interrupt speech because unnecessary calls can stall synthesis.
+- **Responsive layout.** Adjust sizes through CSS variables. Each `.screen` is a size container. Size its contents with `cqw`, `cqh`, or `cqmin` because the phone's address bar changes the viewport height. Limit `:hover` to `@media (hover: hover)` to prevent it sticking after a tap.
+- **Touch and mouse.** `main.ts` records the most recent pointer type on `pointerdown`. Touch uses two taps to select a topic and start its lesson. A mouse click starts it immediately.
+- **Voice availability.** If the browser returns an empty list (as can happen on Android), pass `pl-PL` or `en-GB` with each utterance. If it returns a nonempty list missing a required language, the Start screen tells the parent which language is missing.
+- **Lesson timing.** Use `LessonRun` for every wait through `run.wait`, `run.waitFor`, or `run.step`. Leaving cancels all pending work so an abandoned lesson stays silent. Wrap speech and sound effects in `run.step(...)` so a response interrupted by the exit dialog replays when the child continues. While waiting for input, set `run.onResume` to restore the prompt, for example by repeating the current word.
+- **Loading.** At startup, check word pictures with HEAD requests. Fall back to `new Image()` on servers that do not support HEAD. Hovering over a topic starts fetching its pictures with `preloadTopic()`. A lesson waits at most `TOPIC_PRELOAD_WAIT_MS` for them. Add every new runtime module to the `modulepreload` links in `public/index.html`.
+- **Pure logic.** Keep `questions.ts` and `matching.ts` independent of the DOM and browser APIs. Pass `rng` into functions that make random choices. Cover rules such as “never pick the same word twice in a row” in `tests/unit/`. Use `tests/architecture/` to check module dependencies.
+- **Voice selection.** For each language, try the preferred names in `src/config.ts` (such as Zosia or Daniel), then a local voice, then a network voice. For variants of the same name, prefer Premium, then Enhanced, then the base voice. Chrome supplies voices in batches. Wait up to `VOICES_WAIT_MS` for both languages and update the selection on `voiceschanged`.
+- **Spoken text.** Each part of `say([...])` has a `text` and a `lang` (`pl` or `en`). Edit the Polish instructions, retry prompt, and praise in `PL_TEXTS` in `src/config.ts`. The menu reads `name_pl` from `public/content.json`.
+- **Speech recognition.** Each `listenOnce()` attempt creates a new `SpeechRecognition` instance. Set `run.onPause` so opening the exit dialog stops listening. Each attempt logs `Recognized alternatives: [...]`. Use these entries to maintain the `accept` lists in `content.json`.
+- **Microphone unavailable.** A missing API or an error of `not-allowed`, `service-not-allowed`, `audio-capture`, `network`, or `language-not-supported` skips the rest of speaking without a message to the child. After `not-allowed` or `service-not-allowed`, later lessons skip speaking until the page reloads.
+- **Speech recognition on iPhone.** Use it only in Safari. Other iOS browsers can expose `webkitSpeechRecognition` and immediately return `service-not-allowed` without requesting permission. `recognition.ts` identifies those browsers from the user agent. Safari requires dictation to be enabled in Settings → General → Keyboard. [WebKit issue 239816](https://bugs.webkit.org/show_bug.cgi?id=239816)
+- **Phone diagnostics.** A URL with `?debug` shows the two selected voices, the reason for skipping speaking, and the recognized alternatives. Use `debugLog()` for messages that should also appear on screen.
+- **Picture filenames.** Lowercase the English word, replace spaces with hyphens, and use the `.png` extension. File names on the host are case-sensitive even when the local macOS file system treats them as equivalent.
+- **Artwork.** The game uses OpenMoji (CC BY-SA 4.0), including adaptations and original drawings in the same style. Record every new source and modification in [the credits](public/CREDITS.md).
+- **Consistency within a topic.** Any four pictures from a topic can appear side by side. Make them easy to tell apart while matching their perspective, 2 px outline, OpenMoji palette, and subject size in the frame. Draw new artwork as SVG with `viewBox="0 0 72 72"`, render a 618×618 PNG on a transparent background, and compare it with the other pictures on a contact sheet before adding it. Draw animals in full-body side view, **without eyes, a nose, or a mouth**. Use a silhouette, one to three flat colors, and a darker shade for shadows. If OpenMoji lacks the full animal, adapt a similar one first. The hamster comes from the beaver (1F9AB), with the tail removed, new colors, and a larger ear. Draw from scratch only as a last resort.
 
-## Definicja ukończenia
+## Definition of done
 
-Praca jest skończona, gdy:
+1. Run `npm test`, `npm run typecheck`, and `npm run check:content`. All must pass.
+2. Open the served game in Chrome, check the console for errors, and verify changed behavior in the browser. Report whether sound was checked by ear and the microphone tested with real input.
+3. At 1280×700, verify that the page fits without scrolling and that targets are at least 150 px. After a layout change, check 360×640, 640×360, 390×844, and 844×390 in phone emulation for overflow and overlaps.
+4. Keep changes within the [game requirements](docs/SPEC.md#requirements), apart from error handling and developer tools. Confirm that Local Storage is empty.
+5. Credit the sources of new artwork and sounds in [the credits](public/CREDITS.md).
+6. Keep [the specification](docs/SPEC.md) current and update the file layout, commands, and conventions here.
+7. **Run `npm run build` after the last edit and before reporting completion.** Confirm it succeeds and leave `dist/` ready to publish.
 
-1. `npm test` kończy się bez błędów, a typy i `public/content.json` przechodzą sprawdzenia z sekcji „Komendy”.
-2. Gra otwarta przez serwer w Chrome nie ma błędów w konsoli, a zmienione zachowanie sprawdzono w prawdziwej przeglądarce. Dźwięku i mikrofonu nie da się sprawdzić bez oka i ucha: jeśli ich nie sprawdzono, mówimy to wprost.
-3. Przy oknie 1280×700 nie ma przewijania, a cele mają co najmniej 150 px. Po zmianie układu: w emulacji telefonu (360×640, 640×360, 390×844, 844×390) nic nie wychodzi poza ekran i nic na siebie nie nachodzi.
-4. Nie przybyło nic spoza [wymagań gry](docs/SPEC.md#wymagania) (poza obsługą błędów i narzędziami deweloperskimi), a Local Storage jest pusty.
-5. Nowe grafiki i dźwięki mają źródło w `public/CREDITS.md`.
-6. Wymagania są aktualne w [docs/SPEC.md](docs/SPEC.md), a mapa plików, komendy i konwencje w `AGENTS.md`.
-7. Przed zgłoszeniem zakończenia zadania uruchom `npm run build` po ostatniej zmianie. Sprawdź, czy polecenie zakończyło się pomyślnie, i zostaw aktualny `dist/` gotowy do publikacji.
+Use the [Chrome E2E scenarios](docs/E2E.md) for browser checks.
 
-Scenariusze do samodzielnego przeprowadzenia w Chrome opisuje [docs/E2E.md](docs/E2E.md).
+## Manual checks
 
-## Do sprawdzenia ręcznie
-
-- Mówienie na prawdziwym mikrofonie z dziećmi.
-- Dostrojenie `accept` do tego, co rozpoznawanie zwraca dla głosów dzieci (wpisy „Rozpoznane warianty” w konsoli).
-- Ocena brzmienia i tempa polskich komunikatów oraz angielskiej wymowy na ucho.
-- Na prawdziwym iPhonie i telefonie z Androidem sprawdź oba głosy, efekty dźwiękowe (na iPhonie także w trybie cichym) oraz układ przy pasku adresu i wycięciu ekranu. Właściciel potwierdził, że Chrome na iPhonie pomija mówienie z powodu braku rozpoznawania mowy. Mówienie w Safari na iPhonie i w Chrome na Androidzie wymaga sprawdzenia.
+- Try speaking practice with the children using a real microphone.
+- Tune `accept` using the `Recognized alternatives` console entries for the children's voices.
+- Listen to the Polish prompts and English pronunciation to assess the voice quality and pace.
+- On a physical iPhone and Android phone, check both voices, the sound effects (including iPhone silent mode), and the layout around the address bar and display cutout. The owner confirmed that Chrome on iPhone skips speaking because recognition is unavailable there. Speaking in Safari on iPhone and Chrome on Android still needs testing.

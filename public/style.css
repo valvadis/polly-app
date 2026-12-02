@@ -1,4 +1,4 @@
-/* Rozmiary sterowane zmiennymi: wartości poniżej to komputer; telefon nadpisuje je na końcu pliku. */
+/* Desktop sizes. The phone media queries at the end override these variables. */
 :root {
   --bg: #fff6e0;
   --accent: #ff9f1c;
@@ -6,15 +6,15 @@
   --ink: #3a3a3a;
   --tile-bg: #ffffff;
   --gap: 32px;
-  --tile: 200px;         /* ustawia main.js (fitTiles) */
-  --tile-min: 150px;     /* najmniejszy kafelek tematu */
-  --caption: 44px;       /* wysokość podpisu pod obrazkiem */
+  --tile: 200px;         /* Set by fitTiles() in main.ts. */
+  --tile-min: 150px;     /* Smallest topic tile. */
+  --caption: 44px;       /* Height of the caption below a picture. */
   --caption-font: 1.6rem;
-  --edge: 24px;          /* odstęp od krawędzi ekranu */
-  --home: 150px;         /* przycisk domku */
-  --speaker: 150px;      /* przycisk głośnika */
-  --mic: 200px;          /* przycisk mikrofonu */
-  --content-left: calc(var(--edge) + var(--home) + 48px); /* treść lekcji zaczyna się na prawo od domku */
+  --edge: 24px;          /* Space around the screen edges. */
+  --home: 150px;         /* Home button. */
+  --speaker: 150px;      /* Speaker button. */
+  --mic: 200px;          /* Microphone button. */
+  --content-left: calc(var(--edge) + var(--home) + 48px); /* Lesson content starts to the right of Home. */
   --edge-right: 48px;
 }
 
@@ -27,7 +27,7 @@ html, body {
   background: var(--bg);
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  /* Dziecko nie powinno niczego przypadkiem zaznaczać, przeciągać, przybliżać ani przewijać. */
+  /* Prevent accidental selection, dragging, zooming, and scrolling during play. */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -56,8 +56,8 @@ button svg {
   display: block;
 }
 
-/* Ekrany: widoczny jest zawsze dokładnie jeden. Omijają wycięcie ekranu telefonu (safe area),
-   a rozmiary wewnątrz liczone są od wielkości ekranu (jednostki cqw / cqh / cqmin). */
+/* Show one screen at a time and allow for the phone's safe area. Size the contents relative
+   to the screen container with cqw, cqh, and cqmin. */
 .screen {
   position: absolute;
   inset: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
@@ -69,7 +69,7 @@ button svg {
 }
 .screen.active { display: flex; }
 
-/* Domek w lewym górnym rogu; treść ekranu zaczyna się obok niego. */
+/* Home sits at the upper left with screen content beside it. */
 .bar {
   position: absolute;
   top: var(--edge);
@@ -89,7 +89,7 @@ button svg {
   transition: transform 0.12s, border-color 0.12s;
 }
 
-/* Ekran Start. */
+/* Start screen. */
 .big-round {
   --start: min(280px, 60cqmin);
   width: var(--start);
@@ -120,7 +120,7 @@ button svg {
 #screen-start[data-state="ready"] #start-button { display: block; }
 #screen-start[data-state="error"] .parent-messages { display: flex; }
 
-/* Komunikaty dla rodzica (tylko przy błędach). */
+/* Parent messages appear when an error needs attention. */
 .parent-messages {
   flex-direction: column;
   gap: 16px;
@@ -149,7 +149,7 @@ button svg {
   color: #d64545;
 }
 
-/* Kafelki. Liczbę kolumn i rozmiar ustawia main.js tak, by wszystko mieściło się bez przewijania. */
+/* main.ts sizes the topic tiles and sets the column count so all tiles fit without scrolling. */
 .tiles {
   position: absolute;
   inset: 0;
@@ -172,7 +172,7 @@ button svg {
   box-shadow: 0 6px 0 rgba(0, 0, 0, 0.12);
   transition: transform 0.12s, border-color 0.12s;
 }
-/* Kafelek wybrany pierwszym dotknięciem (telefon): czeka na drugie dotknięcie. */
+/* On touchscreens the first tap selects a tile and the second opens it. */
 .tile.selected {
   transform: scale(1.06);
   border-color: var(--accent);
@@ -186,14 +186,14 @@ button svg {
 .tile .caption {
   height: var(--caption);
   line-height: var(--caption);
-  font-size: min(1.4rem, calc(var(--tile) / 8.5)); /* długie nazwy mieszczą się też w małym kafelku */
+  font-size: min(1.4rem, calc(var(--tile) / 8.5)); /* Fit long topic names on small tiles. */
   font-weight: 600;
   white-space: nowrap;
 }
 
 [hidden] { display: none !important; }
 
-/* Postęp etapu: pasek i liczba słów, które zostały. Tylko informacja, nie da się w niego kliknąć. */
+/* The progress bar and word count show the current stage's progress and do not accept clicks. */
 .progress {
   position: absolute;
   top: 56px;
@@ -228,7 +228,7 @@ button svg {
   text-align: center;
 }
 
-/* Lekcja: słuchanie. */
+/* Listening stage. */
 .listening {
   position: absolute;
   inset: 0;
@@ -238,8 +238,7 @@ button svg {
   justify-content: center;
   gap: var(--gap);
   padding: var(--edge) var(--edge-right) var(--edge) var(--content-left);
-  /* Obrazek odpowiedzi: jak największy, ale cztery w rzędzie i bez przewijania.
-     Pod obrazkiem jest podpis (--caption), więc odejmujemy go od dostępnej wysokości. */
+  /* Fit four answer pictures in one row. Subtract the caption (--caption) from the available height. */
   --answer: min(260px,
     calc((100cqw - var(--content-left) - var(--edge-right) - 3 * var(--gap)) / 4),
     calc(100cqh - var(--speaker) - var(--gap) - 64px - var(--caption)));
@@ -283,25 +282,25 @@ button svg {
   object-fit: contain;
   display: block;
 }
-/* Angielski podpis pod obrazkiem (słuchanie) i pod obrazkiem do nazwania (mówienie). */
+/* English captions for the listening choices and the speaking picture. */
 .word-caption {
   height: var(--caption);
   line-height: var(--caption);
-  margin-top: -8px; /* bliżej obrazka */
-  font-size: min(var(--caption-font), calc(var(--answer, 400px) / 8.5)); /* „watermelon” mieści się też w małym obrazku */
+  margin-top: -8px; /* Keep the caption close to the picture. */
+  font-size: min(var(--caption-font), calc(var(--answer, 400px) / 8.5)); /* Fit long words such as “watermelon” below small pictures. */
   font-weight: 800;
   white-space: nowrap;
 }
 .answers.locked .answer { cursor: default; pointer-events: none; }
 
-/* Podświetlenie właściwego obrazka. */
+/* Highlight the correct picture. */
 .answer.correct {
   transform: scale(1.08);
   border-color: #2e9e44;
   box-shadow: 0 0 0 10px rgba(46, 158, 68, 0.3), 0 6px 0 rgba(0, 0, 0, 0.12);
 }
 
-/* Lekcja: mówienie. */
+/* Speaking stage. */
 .speaking {
   position: absolute;
   inset: 0;
@@ -310,7 +309,7 @@ button svg {
   justify-content: center;
   gap: 96px;
   padding: var(--edge) var(--edge-right) var(--edge) var(--content-left);
-  /* Miejsce na pasek postępu u góry i podpis pod obrazkiem. */
+  /* Leave space for progress above and the caption below the picture. */
   --picture: min(400px, calc(100cqh - 272px),
     calc(100cqw - var(--content-left) - var(--edge-right) - 96px - var(--mic)));
 }
@@ -342,7 +341,7 @@ button svg {
   transition: transform 0.12s, opacity 0.2s, background 0.2s;
 }
 .mic[data-state="busy"] { opacity: 0.5; cursor: default; }
-/* Gra słucha: czerwony przycisk z pulsującą falą. */
+/* A pulsing wave on the red button shows that the game is listening. */
 .mic[data-state="listening"] {
   background: #e53935;
   box-shadow: 0 8px 0 #a62421;
@@ -366,10 +365,10 @@ button svg {
   line-height: 56px;
   font-size: 2.4rem;
 }
-/* Podpis w mówieniu zajmuje miejsce od początku, ale widać go dopiero po odpowiedzi. */
+/* Reserve space for the speaking caption from the start and reveal it after the answer. */
 .speak-column .word-caption:not(.shown) { visibility: hidden; }
 
-/* Ekran końca. */
+/* End screen. */
 .end-star {
   width: min(320px, 55cqmin);
   height: min(320px, 55cqmin);
@@ -382,7 +381,7 @@ button svg {
   100% { transform: scale(1); }
 }
 
-/* Potwierdzenie wyjścia. */
+/* Exit confirmation. */
 .overlay {
   position: fixed;
   inset: 0;
@@ -406,8 +405,8 @@ button svg {
 .choice-continue { background: #2e9e44; box-shadow: 0 8px 0 #1f6e2f; padding-left: calc(var(--choice) * 0.25); }
 .choice-leave { background: var(--accent); box-shadow: 0 8px 0 var(--accent-dark); }
 
-/* Reakcja na wskaźnik: myszka powiększa element pod kursorem; dotyk lekko go wciska.
-   Na ekranach dotykowych :hover „przykleja się” po dotknięciu, więc tylko dla myszki. */
+/* Enlarge controls on mouse hover and press them in slightly on touch.
+   Limit hover effects to devices that support hover because they can stick after a tap. */
 @media (hover: hover) {
   .home:hover, .tile:hover {
     transform: scale(1.06);
@@ -428,9 +427,7 @@ button svg {
   }
 }
 
-/* ---------------------------------------------------------------------------------
-   Telefon (i małe okna): mniejsze przyciski i odstępy, inne ułożenie lekcji.
-   --------------------------------------------------------------------------------- */
+/* Phones and small windows use smaller controls and gaps and a different lesson layout. */
 @media (max-width: 900px), (max-height: 600px) {
   :root {
     --edge: 12px;
@@ -442,7 +439,7 @@ button svg {
     --tile-min: 88px;
     --speaker: 84px;
     --mic: 112px;
-    --bar-h: 30px; /* wysokość paska postępu */
+    --bar-h: 30px; /* Progress bar height. */
   }
   .home { border-width: 4px; }
   .big-round { border-width: 7px; }
@@ -462,7 +459,7 @@ button svg {
   .parent-message svg { width: 32px; height: 32px; }
 }
 
-/* Telefon pionowo: domek i pasek postępu u góry, treść pod nimi; obrazki 2×2, mikrofon pod obrazkiem. */
+/* Portrait phones put Home and progress above the lesson, with a 2×2 answer grid and the microphone below the picture. */
 @media (max-width: 900px) and (orientation: portrait), (max-height: 600px) and (orientation: portrait) {
   .progress {
     top: calc(var(--edge) + (var(--home) - var(--bar-h)) / 2);
@@ -485,7 +482,7 @@ button svg {
   }
 }
 
-/* Telefon poziomo: domek w lewym górnym rogu, pasek postępu obok niego, treść w jednym rzędzie. */
+/* Landscape phones put progress beside Home at the upper left and arrange the lesson in one row. */
 @media (max-width: 900px) and (orientation: landscape), (max-height: 600px) and (orientation: landscape) {
   .progress {
     top: var(--edge);
@@ -508,7 +505,7 @@ button svg {
   }
 }
 
-/* Narzędzie deweloperskie: komunikaty diagnostyczne na ekranie (tylko z ?debug w adresie). */
+/* On-screen developer diagnostics, enabled with ?debug in the URL. */
 .debug-log {
   position: fixed;
   left: 0;

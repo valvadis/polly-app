@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isAccepted, tokens } from '../../src/matching.js';
 
-test('normalizacja: małe litery, bez interpunkcji i przedimków, myślnik jak spacja', () => {
+test('normalization lowercases words, removes punctuation and articles, and splits hyphenated words', () => {
   assert.deepEqual(tokens('The Apple!'), ['apple']);
   assert.deepEqual(tokens("It's an ice-cream."), ['its', 'ice', 'cream']);
 });
@@ -41,9 +41,9 @@ const MATCH_CASES: MatchCase[] = [
   ['living room', [], ['living in a room'], false],
 ];
 
-test('dopasowanie wypowiedzi: tabela przypadków', () => {
+test('recognized alternatives match whole words and accepted phrases', () => {
   for (const [en, accept, alts, expected] of MATCH_CASES) {
     const got = isAccepted({ en, accept }, alts);
-    assert.equal(got, expected, `"${en}" przy ${JSON.stringify(alts)}`);
+    assert.equal(got, expected, `Matching "${en}" against ${JSON.stringify(alts)}`);
   }
 });

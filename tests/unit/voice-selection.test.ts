@@ -7,7 +7,7 @@ function voice(name: string, lang: string, localService = true): SpeechSynthesis
   return { name, lang, localService, default: false, voiceURI: name };
 }
 
-test('polski i angielski wybierają własny preferowany głos i jego najlepszy wariant', () => {
+test('each language selects its preferred voice and the best available variant', () => {
   const polish = voice('Zosia (rozszerzony)', 'pl_PL');
   const english = voice('Daniel (Premium)', 'en-GB');
   const voices = [voice('Ewa', 'pl-PL'), voice('Zosia', 'pl-PL'), voice('Daniel', 'en-GB'), english, polish];
@@ -16,16 +16,16 @@ test('polski i angielski wybierają własny preferowany głos i jego najlepszy w
   assert.equal(pickVoice(voices, VOICES.en), english);
 });
 
-test('gra wybiera także inne polskie głosy, w pierwszej kolejności systemowy', () => {
-  const remote = voice('Polski', 'pl-PL', false);
-  const local = voice('Głos systemowy', 'pl');
+test('other Polish voices work as fallbacks, with local voices preferred', () => {
+  const remote = voice('Polish network voice', 'pl-PL', false);
+  const local = voice('System voice', 'pl');
   const voices = [voice('Daniel', 'en-GB'), remote];
 
   assert.equal(pickVoice([...voices, local], VOICES.pl), local);
   assert.equal(pickVoice(voices, VOICES.pl), remote);
 });
 
-test('głos drugiego języka nie zastępuje brakującego', () => {
+test('an unavailable language never falls back to a voice in the other language', () => {
   assert.equal(pickVoice([voice('Daniel', 'en-GB')], VOICES.pl), null);
   assert.equal(pickVoice([voice('Zosia', 'pl-PL')], VOICES.en), null);
 });

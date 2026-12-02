@@ -1,4 +1,4 @@
-// Rozszerzenia WebKit używane warunkowo na urządzeniach Apple.
+// Optional WebKit extensions used on Apple devices.
 interface Window {
   webkitAudioContext?: typeof AudioContext;
 }

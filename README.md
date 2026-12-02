@@ -42,13 +42,13 @@ Run `npm test` to build the game, type-check the tests, and run all three suites
 | Integration | Questions from the shipped dictionary have matching pictures, and each topic has a name for the Polish voice to read | `npm run test:integration` |
 | Architecture | Question selection and word matching compile using only standard ECMAScript types | `npm run test:architecture` |
 
-Use `npm run typecheck` to check the application and test types. Browser scenarios are documented in the [E2E guide (in Polish)](docs/E2E.md).
+Use `npm run typecheck` to check the application and test types. Browser scenarios are documented in the [E2E guide](docs/E2E.md).
 
 ## Content
 
 Edit `public/content.json` to add or change topics and words. The game reads each topic's `name_pl` aloud in the menu. Add a matching square PNG for each word at `public/images/<topic-id>/<word>.png`, and a topic icon at `public/images/<topic-id>/_topic.png`. Word image filenames use lowercase English words, with spaces replaced by hyphens. A topic needs an icon and at least four words with images to appear in the game.
 
-See the [game specification (in Polish)](docs/SPEC.md#treści) for `accept` entries and image requirements. Image and audio attributions are listed in [CREDITS.md](public/CREDITS.md).
+See the [content requirements](docs/SPEC.md#content) for `accept` entries and images. Image and audio attributions are listed in [CREDITS.md](public/CREDITS.md).
 
 Run `npm run check:content` to check the JSON syntax after editing the dictionary.
 

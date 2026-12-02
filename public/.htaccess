@@ -1,6 +1,5 @@
-# Przeglądarka ma przy każdym otwarciu pytać serwer, czy pliki gry się zmieniły,
-# żeby po wgraniu nowej wersji nie używać starych plików z pamięci podręcznej.
-# Niezmienione pliki serwer i tak odda szybko (odpowiedź 304).
+# Revalidate game files on each visit so the browser picks up new releases.
+# The server can respond with HTTP 304 for files that are still current.
 <IfModule mod_headers.c>
   <FilesMatch "\.(html|js|css|json)$">
     Header set Cache-Control "no-cache"

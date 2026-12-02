@@ -1,5 +1,4 @@
-// Etap lekcji „widzisz, mówisz” na ekranie.
-// Ocena jest łagodna: gra nigdy nie mówi wprost, że dziecko powiedziało źle.
+// Speaking practice. Show a picture for the child to name and give gentle feedback when recognition fails.
 
 import type { Topic } from './types.js';
 import type { LessonRun } from './lesson.js';
@@ -18,17 +17,17 @@ const picture = document.querySelector<HTMLImageElement>('#speak-picture')!;
 const caption = document.getElementById('speak-caption')!;
 const mic = document.querySelector<HTMLButtonElement>('#mic')!;
 
-// Stan przycisku: 'idle' (można kliknąć), 'listening' (gra słucha), 'busy' (reakcja gry).
+// The microphone is idle when clickable, listening during input, and busy during feedback.
 function setMic(state: 'idle' | 'listening' | 'busy') {
   mic.dataset.state = state;
   mic.disabled = state !== 'idle';
 }
 
-// Zwraca po przejściu wszystkich obrazków albo od razu, gdy mówienie jest niedostępne.
+// Finish after all pictures, or immediately if speech recognition is unavailable.
 export async function runSpeaking(topic: Topic, run: LessonRun) {
   const problem = recognitionProblem();
   if (problem) {
-    debugLog('Pomijam mówienie:', problem);
+    debugLog('Skipping speaking practice:', problem);
     return;
   }
   const words = pickSpeakWords(topic.words, SPEAK_PICTURES);
@@ -38,29 +37,29 @@ export async function runSpeaking(topic: Topic, run: LessonRun) {
     for (const [index, word] of words.entries()) {
       const pronunciation = { text: word.en, lang: 'en' } as const;
       picture.src = word.image;
-      // Napis z nazwą pojawia się dopiero po dobrej odpowiedzi albo po drugiej nieudanej próbie.
+      // Reveal the caption after an accepted answer or a second unsuccessful attempt.
       caption.textContent = word.en;
       caption.classList.remove('shown');
       setProgress(index, words.length);
       let failures = 0;
 
-      // Polskie polecenie tylko przy pierwszym obrazku.
+      // Give the Polish instruction only for the first picture.
       if (index === 0) say([{ text: PL_TEXTS.speakIntro, lang: 'pl' }]);
 
       for (;;) {
         await run.waitUnpaused();
         setMic('idle');
-        // Nasłuch startuje w obsłudze kliknięcia mikrofonu.
+        // Start recognition during the microphone click gesture.
         const attempt = await run.waitFor<ReturnType<typeof listenOnce>>((done) => {
           mic.onclick = () => {
             if (mic.disabled) return;
             mic.onclick = null;
-            stopSpeaking(); // mikrofon nie może słyszeć gry
+            stopSpeaking(); // Keep the microphone from picking up the game's speech.
             setMic('busy');
             done(listenOnce({ onListening: () => setMic('listening') }));
           };
         });
-        // Wyjście albo potwierdzenie wyjścia przerywa nasłuch.
+        // Opening the exit dialog or leaving the lesson stops recognition.
         run.onPause = () => attempt.stop();
         let outcome;
         try {
@@ -71,13 +70,13 @@ export async function runSpeaking(topic: Topic, run: LessonRun) {
         }
         setMic('busy');
 
-        if (outcome.status === 'stopped') continue; // potwierdzenie wyjścia: próba się nie liczy
+        if (outcome.status === 'stopped') continue; // Opening the exit dialog does not use up an attempt.
         if (outcome.status === 'unavailable') {
-          debugLog('Mówienie niedostępne:', outcome.reason, '— pomijam resztę etapu.');
+          debugLog('Skipping the rest of speaking practice:', outcome.reason);
           return;
         }
         if (outcome.status === 'heard' && isAccepted(word, outcome.alternatives)) {
-          caption.classList.add('shown'); // napis po dobrej odpowiedzi
+          caption.classList.add('shown'); // Reveal the caption for an accepted answer.
           setProgress(index + 1, words.length);
           await run.step(() => playSound('success'));
           await run.step(() => say([pronunciation]));
@@ -87,11 +86,11 @@ export async function runSpeaking(topic: Topic, run: LessonRun) {
         failures += 1;
         await run.step(() => playSound('mistake'));
         if (failures < 2) {
-          // Neutralna prośba o powtórzenie.
+          // Ask the child to try again without judging their pronunciation.
           await run.step(() => say([{ text: PL_TEXTS.tryAgain, lang: 'pl' }]));
           continue;
         }
-        // Druga nieudana próba: napis, wzorcowa wymowa i dalej.
+        // After the second unsuccessful attempt, show the caption, pronounce the word, and move on.
         caption.classList.add('shown');
         setProgress(index + 1, words.length);
         await run.step(() => say([pronunciation]));

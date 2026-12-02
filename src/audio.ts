@@ -1,14 +1,13 @@
-// Odtwarzanie efektów dźwiękowych przez Web Audio API.
-// Jeden AudioContext odblokowany dotknięciem Start pozwala potem grać każdy dźwięk,
-// także na iPhonie, gdzie zwykłe elementy <audio> trzeba by odblokowywać pojedynczo.
+// Play sound effects through Web Audio. A single AudioContext unlocked on Start can play every effect,
+// including on iPhone, where individual <audio> elements would each need a user gesture.
 
-// iPhone i iPad: każda przeglądarka działa tam na silniku WebKit i ma te same ograniczenia.
+// The iPhone and iPad browsers supported by the game share WebKit's audio restrictions.
 export const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 const Context = window.AudioContext || window.webkitAudioContext;
 let ctx: AudioContext | null = null;
-const raw = new Map<string, Promise<ArrayBuffer | null>>(); // url → Promise<ArrayBuffer | null>: pobrane, jeszcze niezdekodowane
+const raw = new Map<string, Promise<ArrayBuffer | null>>(); // Fetched audio bytes awaiting decoding.
 const decoded = new Map<string, Promise<AudioBuffer | null>>(); // url → Promise<AudioBuffer | null>
 
 function context() {
@@ -16,31 +15,30 @@ function context() {
   return ctx;
 }
 
-// iPhone (Safari 16.4+): rodzaj sesji audio. 'playback' gra także w trybie cichym, ale nie pozwala
-// używać mikrofonu, więc na czas nasłuchu recognition.js przełącza sesję na 'auto'.
-// W innych przeglądarkach nic nie robi.
+// On iPhone (Safari 16.4+), playback works in silent mode and blocks microphone input.
+// Recognition switches the session to auto while listening. Other browsers keep their default session.
 export function setAudioSession(type: 'auto' | 'playback') {
   try {
     if (navigator.audioSession) navigator.audioSession.type = type;
   } catch {
-    // przeglądarka nie zna tego rodzaju sesji: zostaje domyślna
+    // Keep the default session if this browser does not support the requested type.
   }
 }
 
-// Wywołać w obsłudze dotknięcia/kliknięcia Start (gest użytkownika).
+// Call from the Start click or tap handler while the user gesture is active.
 export function unlockAudio() {
   setAudioSession('playback');
   const c = context();
   if (!c) return;
   c.resume?.();
-  // Krótki cichy bufor uruchomiony w geście odblokowuje odtwarzanie w WebKicie.
+  // Starting a short, silent buffer during the gesture unlocks playback in WebKit.
   const source = c.createBufferSource();
   source.buffer = c.createBuffer(1, 1, 22050);
   source.connect(c.destination);
   source.start(0);
 }
 
-// Pobiera plik z wyprzedzeniem (bez dekodowania, więc nie potrzeba jeszcze AudioContext).
+// Fetch the files ahead of time. Decoding can wait until an AudioContext is available.
 export function preloadAudio(urls: string[]) {
   for (const url of urls) {
     if (!raw.has(url)) {
@@ -48,11 +46,11 @@ export function preloadAudio(urls: string[]) {
         url,
         fetch(url)
           .then((response) => {
-            if (!response.ok) throw new Error(`błąd ${response.status}`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
             return response.arrayBuffer();
           })
           .catch((err) => {
-            console.warn(`Nie udało się wczytać dźwięku ${url}:`, err.message || err);
+            console.warn(`Failed to load sound ${url}.`, err.message || err);
             return null;
           })
       );
@@ -68,10 +66,10 @@ function buffer(url: string) {
       raw.get(url)!.then((data) => {
         const c = context();
         if (!data || !c) return null;
-        // Forma z funkcjami zwrotnymi działa także w starszym Safari.
+        // The callback form also works in older versions of Safari.
         return new Promise<AudioBuffer | null>((resolve) => {
           c.decodeAudioData(data, resolve, () => {
-            console.warn(`Nie udało się odczytać dźwięku ${url}.`);
+            console.warn(`Failed to decode sound ${url}.`);
             resolve(null);
           });
         });
@@ -81,8 +79,8 @@ function buffer(url: string) {
   return decoded.get(url)!;
 }
 
-// Odtwarza plik. Zwraca { done, stop }: done to Promise<boolean>, true po zakończeniu
-// (także gdy pliku nie da się odtworzyć, bo gra ma iść dalej), false po stop().
+// The done promise resolves to true when playback ends or the file cannot be played, so the lesson
+// can continue. Calling stop() interrupts playback and resolves it to false.
 export function playAudio(url: string) {
   let stopped = false;
   let source: AudioBufferSourceNode | null = null;
@@ -103,7 +101,7 @@ export function playAudio(url: string) {
     source.connect(c.destination);
     source.onended = () => finish(!stopped);
     source.start(0);
-    // Zegar awaryjny, gdyby zdarzenie końca nie przyszło (np. wstrzymany kontekst).
+    // A suspended context can miss the end event. Limit how long the lesson waits for it.
     setTimeout(() => finish(!stopped), audioBuffer.duration * 1000 + 1500);
   });
   return {
@@ -114,7 +112,7 @@ export function playAudio(url: string) {
       try {
         source?.stop();
       } catch {
-        // już zatrzymany
+        // The source has already stopped.
       }
       finish(false);
     },

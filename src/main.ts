@@ -1,4 +1,4 @@
-// Rozruch gry, ekran Start, menu tematów i przełączanie ekranów.
+// Game startup, the Start screen, the topic menu, and screen navigation.
 
 import type { ScreenName, Topic } from './types.js';
 import { HOVER_SPEAK_DELAY_MS } from './config.js';
@@ -19,8 +19,8 @@ const tilesBox = document.getElementById('topic-tiles')!;
 
 let currentScreen: ScreenName = 'start';
 let topics: Topic[] = [];
-let topicsReady = false; // sprawdzanie obrazków skończone, menu gotowe
-let menuRequested = false; // kliknięto Start, zanim menu było gotowe
+let topicsReady = false; // Picture checks have finished and the menu is ready.
+let menuRequested = false; // The child clicked Start before the menu was ready.
 const parentMessages: string[] = [];
 
 function show(name: ScreenName) {
@@ -33,7 +33,7 @@ function show(name: ScreenName) {
   if (name === 'menu') fitTiles();
 }
 
-// --- Komunikaty dla rodzica -------------------------------------------------
+// Parent messages
 
 const VOICE_HELP =
   'Doinstaluj brakujące głosy w ustawieniach systemu. Na Macu otwórz Dostępność → Treść mówiona → ' +
@@ -57,7 +57,7 @@ function addParentMessages(messages: string[]) {
   screens.start.dataset.state = 'error';
 }
 
-// --- Menu tematów -----------------------------------------------------------
+// Topic menu
 
 function renderMenu() {
   tilesBox.replaceChildren(
@@ -78,16 +78,16 @@ function renderMenu() {
       tile.append(img, caption);
       const speakName = () => say([{ text: topic.namePl, lang: 'pl' }]);
 
-      // Myszka: nazwa tematu po najechaniu kursorem, kliknięcie zaczyna lekcję.
+      // Mouse hover announces the topic. A click starts the lesson.
       let timer: number | undefined;
       tile.addEventListener('pointerenter', (event) => {
         if (event.pointerType !== 'mouse') return;
-        preloadTopic(topic); // obrazki tematu pobierają się, zanim dziecko kliknie
+        preloadTopic(topic); // Start fetching pictures before the child clicks.
         timer = setTimeout(speakName, HOVER_SPEAK_DELAY_MS);
       });
       tile.addEventListener('pointerleave', () => clearTimeout(timer));
 
-      // Dotyk: pierwsze dotknięcie podświetla kafelek i czyta nazwę, drugie zaczyna lekcję.
+      // The first tap selects and announces the topic. The second starts the lesson.
       tile.addEventListener('click', () => {
         clearTimeout(timer);
         if (lastPointerType !== 'mouse' && selectedTile !== tile) {
@@ -103,7 +103,7 @@ function renderMenu() {
   );
 }
 
-// Rodzaj ostatniego wskaźnika (mouse / touch / pen): dotyk działa dwuetapowo.
+// Track the last pointer (mouse, touch, or pen) to distinguish a tap from a mouse click.
 let lastPointerType = 'mouse';
 document.addEventListener('pointerdown', (event) => { lastPointerType = event.pointerType || 'mouse'; }, true);
 
@@ -114,8 +114,8 @@ function selectTile(tile: HTMLButtonElement | null) {
   tile?.classList.add('selected');
 }
 
-// Dobiera rozmiar kafelka tak, by wszystkie tematy mieściły się bez przewijania.
-// Najmniejszy rozmiar to --tile-min ze style.css (150 px na komputerze, mniej na telefonie).
+// Fit all topic tiles without scrolling. The lower bound is --tile-min from style.css
+// (150 px on desktop, smaller on phones).
 function fitTiles() {
   const n = tilesBox.children.length;
   if (n === 0 || currentScreen !== 'menu') return;
@@ -131,7 +131,7 @@ function fitTiles() {
   for (let cols = 1; cols <= n; cols++) {
     const rows = Math.ceil(n / cols);
     const byWidth = (w - gap * (cols - 1)) / cols;
-    // Wysokość kafelka to jego szerokość plus podpis.
+    // Tile height includes the square picture and its caption.
     const byHeight = (h - gap * (rows - 1)) / rows - caption;
     const size = Math.min(byWidth, byHeight);
     if (size > best) {
@@ -139,7 +139,7 @@ function fitTiles() {
       bestCols = cols;
     }
   }
-  // Zapas na powiększenie kafelka pod kursorem.
+  // Leave room for the tile to grow on hover.
   const minTile = parseFloat(root.getPropertyValue('--tile-min')) || 150;
   const size = Math.max(minTile, Math.min(280, Math.floor(best * 0.94)));
   document.documentElement.style.setProperty('--tile', `${size}px`);
@@ -149,10 +149,10 @@ function fitTiles() {
 window.addEventListener('resize', fitTiles);
 window.addEventListener('orientationchange', () => setTimeout(fitTiles, 200));
 
-// --- Nawigacja ----------------------------------------------------------------
+// Navigation
 
-// Domek (tylko w lekcji i na ekranie końca) prowadzi do menu tematów:
-// z ekranu końca od razu, z lekcji po potwierdzeniu.
+// Home leads back to the topic menu. Leaving a lesson requires confirmation.
+// From the End screen, the child can return immediately.
 document.addEventListener('click', (event) => {
   if (!(event.target instanceof Element) || !event.target.closest('[data-action="home"]')) return;
   if (currentScreen === 'lesson') requestExit();
@@ -162,22 +162,22 @@ document.addEventListener('click', (event) => {
 initLesson({ show });
 
 startButton.addEventListener('click', () => {
-  // Kliknięcie Start to gest użytkownika: odblokowuje dźwięk (Web Audio) i, tylko na iPhonie, syntezę mowy.
+  // Use the Start gesture to unlock Web Audio and, on iPhone, speech synthesis.
   unlockAudio();
   unlockSpeech();
   if (topicsReady) {
     show('menu');
   } else {
-    // Sprawdzanie obrazków jeszcze trwa: spinner, a menu pojawi się samo.
+    // Show the spinner until the picture checks finish, then open the menu.
     menuRequested = true;
     screens.start.dataset.state = 'loading';
   }
 });
 
-// --- Rozruch ----------------------------------------------------------------
+// Startup
 
-// Start czeka tylko na plik treści i głosy. Obrazki są sprawdzane w tle (zapytania HEAD),
-// a menu pojawia się po kliknięciu Start, gdy sprawdzanie się skończy.
+// Enable Start once the dictionary and voices are ready. Check pictures in the background with HEAD
+// requests and open the menu once the checks finish and the child has clicked Start.
 async function boot() {
   const messages = [];
   const content = loadContent();
@@ -188,7 +188,7 @@ async function boot() {
   if (contentResult.status === 'rejected') {
     const err = contentResult.reason;
     messages.push(err instanceof ContentError ? err.message : `Błąd wczytywania treści: ${err}`);
-    console.error(err);
+    console.error('Failed to load the dictionary.', err);
   }
 
   if (voicesResult.status === 'fulfilled') {
@@ -201,14 +201,14 @@ async function boot() {
     }
   } else {
     messages.push(`Błąd syntezy mowy: ${voicesResult.reason}`);
-    console.error(voicesResult.reason);
+    console.error('Failed to initialize speech synthesis.', voicesResult.reason);
   }
 
   if (messages.length > 0) {
     addParentMessages(messages);
     return;
   }
-  // Komunikat z walidacji mógł się pojawić wcześniej; wtedy nie pokazujemy przycisku Start.
+  // An earlier validation error takes precedence over showing the Start button.
   if (parentMessages.length === 0) screens.start.dataset.state = 'ready';
 }
 
@@ -220,9 +220,9 @@ function onTopicsReady(validTopics: Topic[]) {
 }
 
 function onTopicsFailed(err: unknown) {
-  // Błąd samego pliku treści zgłasza boot(); tu wynik sprawdzania obrazków albo nieoczekiwany błąd.
+  // boot() reports dictionary errors. Handle picture validation and unexpected failures here.
   if (err instanceof ContentError && !(err instanceof ValidationError)) return;
-  console.error(err);
+  console.error('Failed to validate topic pictures.', err);
   addParentMessages([err instanceof ContentError ? err.message : `Błąd sprawdzania obrazków: ${err}`]);
 }
 

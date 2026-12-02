@@ -1,17 +1,17 @@
-// Stałe gry. Rodzic może je zmienić, edytując ten plik.
+// Parents can edit these settings to adjust the game.
 
-// Parametry lekcji (docs/SPEC.md, „Wymagania”).
+// Lesson parameters from the Requirements section of docs/SPEC.md.
 export const LISTEN_OPTIONS = 4;
 export const LISTEN_QUESTIONS = 10;
 export const SPEAK_PICTURES = 5;
 
-// Walidacja treści: temat z mniejszą liczbą słów z obrazkami nie pojawia się w menu.
+// A topic needs at least this many words with pictures to appear in the menu.
 export const MIN_WORDS_PER_TOPIC = 4;
 
 export const CONTENT_URL = 'content.json';
 export const IMAGES_DIR = 'images';
 
-// Preferowane głosy przeglądarki w kolejności wyboru. Dodatkowe głosy można pobrać w systemie.
+// Browser voices in order of preference. Additional voices can be installed in the operating system.
 export const VOICES = {
   pl: {
     lang: 'pl-PL',
@@ -25,31 +25,28 @@ export const VOICES = {
   },
 };
 
-// Ile najdłużej czekać na listę głosów przeglądarki.
+// Maximum wait for the browser to supply its list of voices.
 export const VOICES_WAIT_MS = 4000;
 
-// Opóźnienie czytania nazwy tematu po najechaniu kursorem,
-// żeby szybki przejazd po kafelkach nie szatkował mowy.
+// Delay the announcement so moving the pointer across several tiles does not interrupt speech repeatedly.
 export const HOVER_SPEAK_DELAY_MS = 200;
 
-// Rozpoznawanie mowy w etapie mówienia.
+// Speech recognition during speaking practice.
 export const RECOGNITION = {
   lang: 'en-GB',
   maxAlternatives: 5,
-  // Tyle ciszy od startu nasłuchu liczy się jako nieudana próba.
+  // Silence after listening starts counts as an unsuccessful attempt after this interval.
   silenceMs: 6000,
-  // Twardy limit jednej próby.
+  // Maximum duration of a listening attempt.
   maxMs: 12000,
-  // Zabezpieczenie, gdy przeglądarka w ogóle nie zacznie słuchać (np. niezamknięte okno zgody).
+  // Allow for a browser that never starts listening, for example when a permission prompt stays open.
   neverStartedMs: 60000,
 };
 
-// Ile najdłużej czekać na obrazki tematu przed pierwszym pytaniem lekcji.
-// Zwykle są już pobrane (zaczynają się pobierać po najechaniu na kafelek).
+// Maximum wait for topic pictures before the first question. Hovering over the tile usually starts the load earlier.
 export const TOPIC_PRELOAD_WAIT_MS = 2000;
 
-// Po pokazaniu nowego pytania obrazki odblokowują się z tym opóźnieniem,
-// żeby rozpędzone kliknięcie nie trafiło od razu w nowe pytanie.
+// Delay enabling new answers so a second quick click cannot answer the next question.
 export const ANSWER_ARM_DELAY_MS = 300;
 
 export const PL_TEXTS = {

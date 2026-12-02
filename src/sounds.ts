@@ -1,8 +1,8 @@
-// Efekty dźwiękowe (pliki audio, niezależne od mowy), odtwarzane przez Web Audio (audio.js).
+// Play sound effects independently of speech through Web Audio (audio.ts).
 
 import { playAudio, preloadAudio } from './audio.js';
 
-// AAC w kontenerze .m4a: kilka KB na plik.
+// AAC in an .m4a container, a few KB per file.
 const FILES = {
   success: 'sounds/success.m4a',
   mistake: 'sounds/mistake.m4a',
@@ -11,11 +11,11 @@ const FILES = {
 
 preloadAudio(Object.values(FILES));
 
-// Odtwarzania w toku; stopSounds() kończy je wszystkie.
+// Track active effects so stopSounds() can stop all of them.
 const playing = new Set<ReturnType<typeof playAudio>>();
 
-// Odtwarza efekt. Zwraca true po zakończeniu (także gdy pliku nie da się odtworzyć,
-// bo gra ma iść dalej), a false, jeśli przerwało go stopSounds().
+// Return true when playback finishes or the file cannot be played, so the lesson can continue.
+// Return false when stopSounds() interrupts the effect.
 export async function playSound(name: keyof typeof FILES) {
   const handle = playAudio(FILES[name]);
   playing.add(handle);
