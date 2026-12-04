@@ -65,7 +65,7 @@ async function fetchContent(): Promise<unknown> {
   try {
     // Bypass the cache so newly added words are available right away.
     response = await fetch(CONTENT_URL, { cache: 'no-store' });
-  } catch (err) {
+  } catch {
     throw new ContentError(
       `Nie udało się pobrać pliku ${CONTENT_URL}. ` +
       'Grę trzeba otworzyć przez serwer (http://localhost albo https://), a nie bezpośrednio z dysku.'

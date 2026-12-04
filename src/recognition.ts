@@ -74,14 +74,14 @@ export function listenOnce({ onListening }: { onListening?: () => void } = {}) {
     });
     // At the hard limit, stop listening and evaluate any results already received.
     later(RECOGNITION.maxMs, () => {
-      try { rec.stop(); } catch {}
+      try { rec.stop(); } catch { /* Recognition may already have stopped. */ }
       later(2000, () => finish(collected()));
     });
   };
 
   const collected = (): RecognitionOutcome => (alternatives.length ? { status: 'heard', alternatives } : { status: 'silence' });
   const abortAs = (value: RecognitionOutcome) => {
-    try { rec.abort(); } catch {}
+    try { rec.abort(); } catch { /* Recognition may already have stopped. */ }
     finish(value);
   };
 

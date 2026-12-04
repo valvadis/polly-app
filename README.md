@@ -42,7 +42,9 @@ Run `npm test` to build the game, type-check the tests, and run all three suites
 | Integration | Questions from the shipped dictionary have matching pictures, and each topic has a name for the Polish voice to read | `npm run test:integration` |
 | Architecture | Question selection and word matching compile using only standard ECMAScript types | `npm run test:architecture` |
 
-Use `npm run typecheck` to check the application and test types. Browser scenarios are documented in the [E2E guide](docs/E2E.md).
+Use `npm run typecheck` to check the application and test types. Run `npm run lint` to check application, test, and configuration files with ESLint. Browser scenarios are documented in the [E2E guide](docs/E2E.md).
+
+GitHub Actions runs the content check, type check, lint, all three test suites, and production build on every push and pull request. It also supports manual runs. Successful runs keep a downloadable `polly-dist` artifact for seven days.
 
 ## Content
 

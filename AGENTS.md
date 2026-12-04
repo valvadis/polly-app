@@ -18,7 +18,10 @@ The children and their parents use the game in Polish. Write instructions, topic
 | Run all automated tests | `npm test` builds the game, type-checks the tests, and runs all three suites |
 | Run one test suite | `npm run test:unit`, `npm run test:integration`, or `npm run test:architecture` |
 | Check application and test types | `npm run typecheck` |
+| Lint application, tests, and configuration | `npm run lint` |
 | Check the syntax of `public/content.json` | `npm run check:content` |
+
+GitHub Actions runs content validation, type checking, lint, each test suite, and the production build on pushes, pull requests, and manual dispatch. Successful builds are uploaded as the `polly-dist` artifact for seven days.
 
 Always open the game through the server. A `file://` URL prevents the game from loading `content.json`, importing ES modules, and using the microphone. Keep port 8000 because microphone permission is tied to the origin, including its port. Enable **Disable cache** in DevTools when replacing images.
 
@@ -29,6 +32,8 @@ The server root is `dist/`. Upload its contents, including the hidden `.htaccess
 ```text
 public/favicon.svg, public/favicon.png, public/apple-touch-icon.png   OpenMoji parrot app icons. The tab title is “Polly – angielski dla dzieci”.
 package.json, package-lock.json   npm commands and tool versions
+eslint.config.js                  ESLint flat configuration for TypeScript
+.github/workflows/ci.yml          GitHub Actions validation and build pipeline
 tsconfig.json                     strict TypeScript checks
 vite.config.ts                    builds src/ and public/ into dist/ and serves it locally on port 8000
 src/types.d.ts, src/browser.d.ts   game content types and browser API extensions
